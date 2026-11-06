@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { saveAsset, listFiles, mkdirp } from '../utils.ts';
+import { saveAsset, listFiles, mkdirp, isBinaryFile } from '../utils.ts';
 
 const addonsDir = path.resolve(import.meta.dirname, '../../addons');
 
@@ -13,10 +13,7 @@ export function generate_addon_content(dist) {
 	const folders = fs
 		.readdirSync(addonsDir, { withFileTypes: true })
 		.filter(
-			(entry) =>
-				entry.isDirectory() &&
-				!entry.name.startsWith('.') &&
-				fs.existsSync(path.join(addonsDir, `${entry.name}.ts`))
+			(entry) => entry.isDirectory() && fs.existsSync(path.join(addonsDir, `${entry.name}.ts`))
 		)
 		.map((entry) => entry.name)
 		.sort();
@@ -31,13 +28,11 @@ export function generate_addon_content(dist) {
 
 		const files = [];
 		for (const name of names) {
-			if (name.startsWith('assets/')) {
-				// Same as templates: verbatim copy, `DOT-` prefix so dotfiles
-				// survive publishing. Runtime renames back via `fetchAssets()`.
+			if (isBinaryFile(path.join(contentDir, name))) {
 				saveAsset({
 					from: path.join(contentDir, name),
 					assetsDir: path.join(addonsDist, folder, 'assets'),
-					name: name.slice('assets/'.length)
+					name
 				});
 				continue;
 			}

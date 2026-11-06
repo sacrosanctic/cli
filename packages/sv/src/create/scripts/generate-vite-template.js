@@ -1,8 +1,7 @@
-// @ts-check
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mkdirp } from '../utils.ts';
+import { saveAsset, listFiles, mkdirp, isBinaryFile } from '../utils.ts';
 
 /** @import { File, LanguageType } from '../index.ts' */
 
@@ -23,6 +22,9 @@ export function generate_vite_template(dist) {
 		none: []
 	};
 
+	/** @type {File[]} */
+	const shared = [];
+
 	// Process both JS and TS variants
 	/** @type {{ src: string; lang: LanguageType }[]} */
 	const variants = [
@@ -34,40 +36,42 @@ export function generate_vite_template(dist) {
 	const createVitePath = path.dirname(createVitePackageJson);
 	for (const { src, lang } of variants) {
 		const srcDir = path.join(createVitePath, src);
-		const files = fs
-			.readdirSync(srcDir, { recursive: true, withFileTypes: true })
-			.filter((entry) => entry.isFile())
-			.map(({ parentPath, name }) => path.join(path.relative(srcDir, parentPath), name))
-			.sort();
 
-		for (const name of files) {
+		for (const name of listFiles(srcDir)) {
 			const srcPath = path.join(srcDir, name);
+
+			// create-vite replaces '_' with '.' in template file names because npm strips leading dots on publish
+			if (name === '_gitignore') {
+				if (lang === 'none')
+					shared.push({ name: '.gitignore', contents: fs.readFileSync(srcPath, 'utf8') });
+				continue;
+			}
+
+			if (isBinaryFile(srcPath)) {
+				if (lang === 'none') saveAsset({ from: srcPath, assetsDir: assets, name });
+				continue;
+			}
+
 			const contents = fs.readFileSync(srcPath, 'utf8');
 
-			// Handle _gitignore -> .gitignore rename (asset file)
-			if (name === '_gitignore' && lang === 'none') {
-				const dest = path.join(assets, 'DOT-gitignore');
-				fs.copyFileSync(srcPath, dest);
-				continue;
-			}
-			if (name === '_gitignore') continue;
+			// Skip jsconfig.json for TS variant, skip tsconfig.json for JS variant
+			if (name === 'jsconfig.json' && lang === 'typescript') continue;
+			if (name === 'tsconfig.json' && lang === 'none') continue;
 
-			// Binary/asset files go to assets folder (only process once for 'none' variant)
-			if (lang === 'none' && !/\.(js|ts|svelte|json|html|css|md)$/i.test(name)) {
-				const dest = path.join(assets, name.replace(/^\./, 'DOT-'));
-				mkdirp(path.dirname(dest));
-				fs.copyFileSync(srcPath, dest);
-				continue;
-			}
+			types[lang].push({ name, contents });
+		}
+	}
 
-			// Text files go to files.types=*.json
-			if (/\.(js|ts|svelte|json|html|css)$/i.test(name)) {
-				// Skip jsconfig.json for TS variant, skip tsconfig.json for JS variant
-				if (name === 'jsconfig.json' && lang === 'typescript') continue;
-				if (name === 'tsconfig.json' && lang === 'none') continue;
-
-				types[lang].push({ name, contents });
-			}
+	// identical files across every used language variant belong in
+	// `files.shared.json` instead of being duplicated per variant
+	const variant_langs = /** @type {LanguageType[]} */ (['typescript', 'none']);
+	for (const name of new Set([...types.typescript, ...types.none].map((file) => file.name))) {
+		const entries = variant_langs.map((lang) => types[lang].find((file) => file.name === name));
+		const contents = entries[0]?.contents;
+		if (contents === undefined || !entries.every((entry) => entry?.contents === contents)) continue;
+		shared.push({ name, contents });
+		for (const lang of variant_langs) {
+			types[lang] = types[lang].filter((file) => file.name !== name);
 		}
 	}
 
@@ -80,6 +84,10 @@ export function generate_vite_template(dist) {
 			'\t'
 		)
 	);
+
+	if (shared.length > 0) {
+		fs.writeFileSync(path.join(dir, 'files.shared.json'), JSON.stringify(shared, null, '\t'));
+	}
 
 	// Write files for each language type
 	fs.writeFileSync(
