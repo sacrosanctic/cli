@@ -28,6 +28,9 @@ export const PackageJSON = v.looseObject({
 });
 export type PackageJSON = v.InferOutput<typeof PackageJSON>;
 
+export const ManifestEntry = v.object({ name: v.string(), contents: v.string() });
+export type ManifestEntry = v.InferOutput<typeof ManifestEntry>;
+
 export const cliOptions = {
 	cwd: new Option('-C, --cwd <path>', 'path to working directory'),
 	noGitCheck: new Option('--no-git-check', 'even if some files are dirty, no prompt will be shown'),
