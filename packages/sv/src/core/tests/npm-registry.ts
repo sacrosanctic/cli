@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { npmPackageUrl, parseNpmSpecifier, registryPackageUrl } from '../npm-registry.ts';
+import { parseNpmSpecifier } from '../npm-registry.ts';
 
 describe('parseNpmSpecifier', () => {
 	it.each([
@@ -15,11 +15,3 @@ describe('parseNpmSpecifier', () => {
 	});
 });
 
-describe('url builders', () => {
-	it('builds npm and registry urls', () => {
-		expect(npmPackageUrl('@scope/name')).toBe('https://www.npmjs.com/package/@scope/name');
-		expect(registryPackageUrl('@scope/name', '1.2.3')).toBe(
-			'https://registry.npmjs.org/@scope/name/1.2.3'
-		);
-	});
-});

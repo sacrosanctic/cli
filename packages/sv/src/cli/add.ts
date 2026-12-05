@@ -29,7 +29,7 @@ import {
 import { applyAddons, orderAddons, setupAddons, withOptionDefaults } from '../core/engine.ts';
 import { downloadPackage, getPackageJSON } from '../core/fetch-packages.ts';
 import { formatFiles } from '../core/formatFiles.ts';
-import { npmPackageUrl, parseNpmSpecifier, registryPackageUrl } from '../core/npm-registry.ts';
+import { parseNpmSpecifier } from '../core/npm-registry.ts';
 import type { Question } from '../core/options.ts';
 import {
 	AGENT_NAMES,
@@ -204,8 +204,8 @@ export function classifyAddons(inputs: AddonInput[], cwd: string): AddonReferenc
 				kind: 'npm',
 				packageName,
 				tag,
-				npmUrl: npmPackageUrl(packageName),
-				registryUrl: registryPackageUrl(packageName, tag)
+				npmUrl: `https://www.npmjs.com/package/${packageName}`,
+				registryUrl: `https://registry.npmjs.org/${packageName}/${tag}`
 			};
 			seen.set(input.specifier, {
 				specifier: input.specifier,

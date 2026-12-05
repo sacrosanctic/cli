@@ -41,11 +41,3 @@ export function parseNpmSpecifier(specifier: string): NpmSpecifier {
 	const [name, tag = 'latest'] = normalized.split('@');
 	return { packageName: name, tag };
 }
-
-export function npmPackageUrl(packageName: string): string {
-	return `https://www.npmjs.com/package/${packageName}`;
-}
-
-export function registryPackageUrl(packageName: string, tag: string): string {
-	return `https://registry.npmjs.org/${packageName}/${tag}`;
-}
