@@ -193,9 +193,7 @@ export type SetupTestOptions<Addons extends AddonMap> = {
 	kinds: Array<AddonTestCase<Addons>['kind']>;
 	filter?: (addonTestCase: AddonTestCase<Addons>) => boolean;
 	browser?: boolean;
-	/**
-	 * @default false
-	 */
+	/** @default false */
 	install?: boolean;
 	preAdd?: (o: { addonTestCase: AddonTestCase<Addons>; cwd: string }) => Promise<void> | void;
 };
@@ -306,8 +304,7 @@ export function createSetupTest(
 		const templatesDir = inject('templatesDir');
 		const variants = inject('variants');
 
-		const withBrowser = options?.browser ?? true;
-		const withInstall = options?.install ?? false;
+		const { browser: withBrowser = true, install: withInstall = false } = options ?? {};
 
 		let create: ReturnType<typeof createProject>;
 		let browser: Awaited<ReturnType<typeof import('@playwright/test').chromium.launch>>;
