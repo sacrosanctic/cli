@@ -33,8 +33,7 @@ const { test, testCases, prepareServer } = setupTest(
 				options: { drizzle: { database: 'postgresql', postgresql: 'postgres.js', docker: true } }
 			}
 		],
-		filter: (testCase) => testCase.variant.includes('kit'),
-		install: true
+		filter: (testCase) => testCase.variant.includes('kit')
 	}
 );
 

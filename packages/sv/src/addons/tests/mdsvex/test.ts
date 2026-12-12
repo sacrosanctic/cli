@@ -22,7 +22,6 @@ const { test, testCases, prepareServer } = setupTest(
 		],
 		filter: (addonTestCase) =>
 			addonTestCase.kind.type !== 'prettier' || addonTestCase.variant === 'vite-js',
-		install: true,
 		preAdd: ({ addonTestCase, cwd }) => {
 			if (addonTestCase.kind.type !== 'prettier') return;
 

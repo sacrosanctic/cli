@@ -6,7 +6,7 @@ import { setupTest } from '../_setup/suite.ts';
 
 const { test, testCases } = setupTest(
 	{ vitest },
-	{ kinds: [{ type: 'default', options: { vitest: {} } }], browser: false, install: true }
+	{ kinds: [{ type: 'default', options: { vitest: {} } }], browser: false }
 );
 
 test.concurrent.for(testCases)('vitest $variant', (testCase, { expect, ...ctx }) => {
