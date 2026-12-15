@@ -26,7 +26,16 @@ export type SelectQuestion<Value> = {
 export type MultiSelectQuestion<Value> = {
 	type: 'multiselect';
 	default: NoInfer<Value[]>;
-	options: Array<{ value: Value; label?: string; hint?: string }>;
+	options: Array<{
+		value: Value;
+		label?: string;
+		hint?: string;
+		/**
+		 * A disabled option cannot be selected or deselected, so it must also be
+		 * listed in `default` to end up in the answers.
+		 */
+		disabled?: boolean;
+	}>;
 	required: boolean;
 	searchable?: boolean;
 };

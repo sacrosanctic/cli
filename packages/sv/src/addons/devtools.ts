@@ -62,7 +62,10 @@ const addon: Addon<AddonOptions<DevtoolsOptions>, 'devtools'> = defineAddon({
 		}
 
 		sv.devDependency('@vitejs/devtools', '^0.8.3');
-		for (const plugin of plugins.filter((p) => options.plugins.includes(p.id))) {
+		// disabled plugins are always installed, so they don't need to be selected
+		for (const plugin of plugins.filter(
+			(plugin) => plugin.disabled || options.plugins.includes(plugin.id)
+		)) {
 			sv.devDependency(plugin.package, plugin.version);
 		}
 
