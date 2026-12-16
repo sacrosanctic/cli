@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip } from 'node:zlib';
-import { color, coerceVersion, downloadJson } from '@sveltejs/sv-utils';
+import { color, coerceVersion, downloadJson, resolveCommandArray, type AgentName } from '@sveltejs/sv-utils';
 import * as packageJson from 'empathic/package';
 import { unpackTar } from 'modern-tar/fs';
 import * as v from 'valibot';
@@ -11,6 +12,7 @@ import * as common from './common.ts';
 import { PackageJSONSchema, type PackageJSON } from './common.ts';
 import type { AddonDefinition, AddonReference } from './config.ts';
 import { getBlocklist, isBlocklisted } from './npm-registry.ts';
+import { detectPackageManager } from './package-manager.ts';
 
 const packageJsonPath = packageJson.up({ cwd: import.meta.dirname });
 if (!packageJsonPath) throw new Error('Could not locate the `package.json` of `sv`');
@@ -34,7 +36,8 @@ function parsePackageJSON(value: unknown, specifier: string): PackageJSON {
 export function verifyPackage(
 	addonPkg: PackageJSON,
 	specifier: string,
-	svUtilsVersion = SV_UTILS_VERSION
+	svUtilsVersion = SV_UTILS_VERSION,
+	packageManager: AgentName = 'npm'
 ): string | undefined {
 	const peerDeps = { ...addonPkg.peerDependencies };
 
@@ -50,7 +53,9 @@ export function verifyPackage(
 	const builtFor = addonSv.version ?? addonSvVersion;
 	const rerun =
 		`This may cause compatibility issues. If it fails, run it with the sv it was built for:\n` +
-		color.optional(`npx sv@${builtFor} add ${specifier}`);
+		color.optional(
+			resolveCommandArray(packageManager, 'execute', ['sv@' + builtFor, 'add', specifier]).join(' ')
+		);
 
 	if (coerceVersion(pkg.version).major !== addonSv.major) {
 		return (
@@ -212,6 +217,7 @@ export async function getPackageJSON(ref: AddonReference): Promise<{
 	warning?: string;
 }> {
 	const { specifier, source } = ref;
+	const packageManager = await detectPackageManager(process.cwd());
 
 	if (source.kind === 'official') {
 		throw new Error(`Unexpected official addon in non-official getPackageJSON(): ${specifier}`);
@@ -221,7 +227,7 @@ export async function getPackageJSON(ref: AddonReference): Promise<{
 		const pkgJSONPath = path.resolve(source.path, 'package.json');
 		const json = fs.readFileSync(pkgJSONPath, 'utf8');
 		const pkg = parsePackageJSON(JSON.parse(json), specifier);
-		const warning = verifyPackage(pkg, specifier);
+		const warning = verifyPackage(pkg, specifier, undefined, packageManager);
 
 		return { path: source.path, pkg, repo: source.path, warning };
 	}
@@ -234,7 +240,7 @@ export async function getPackageJSON(ref: AddonReference): Promise<{
 	}
 
 	const pkg = parsePackageJSON(await downloadJson(source.registryUrl), specifier);
-	const warning = verifyPackage(pkg, specifier);
+	const warning = verifyPackage(pkg, specifier, undefined, packageManager);
 	const repo =
 		typeof pkg.repository === 'string' ? pkg.repository : (pkg.repository?.url ?? source.npmUrl);
 

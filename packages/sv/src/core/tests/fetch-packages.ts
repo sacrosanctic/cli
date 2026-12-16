@@ -229,6 +229,15 @@ describe('verifyPackage', () => {
 		expect(warning).toContain('@sveltejs/sv-utils@2.0.0');
 		expect(warning).toContain('npx sv@1.0.0 add x');
 	});
+	it('resolves the rerun command for the detected package manager', () => {
+		const warning = verifyPackage(
+			addon({ sv: '^1.0.0', '@sveltejs/sv-utils': '^1.0.0' }),
+			'x',
+			'2.0.0',
+			'pnpm'
+		);
+		expect(warning).toContain('pnpm dlx sv@1.0.0 add x');
+	});
 	it('skips the sv-utils check when sv runs from the workspace', () => {
 		expect(
 			verifyPackage(addon({ sv: '^1.0.0', '@sveltejs/sv-utils': '^0.1.0' }), 'x', 'workspace:*')
