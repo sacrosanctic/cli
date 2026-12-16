@@ -25,7 +25,7 @@
 		"demo-add": "pnpm build && sv add file:../ --cwd demo --no-git-check --no-install",
 		"demo-add:ci": "pnpm build && sv add file:../=who:you --cwd demo --no-git-check --no-download-check --no-install",
 		"build": "tsdown",
-		"prepublishOnly": "npm run build",
+		"prepublishOnly": "pnpm run build",
 		"test": "vitest run"
 	},
 	"devDependencies": {
