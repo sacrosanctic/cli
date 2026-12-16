@@ -310,6 +310,27 @@ export function updateReadme(projectPath: string, command: string) {
 	fs.writeFileSync(readmePath, content);
 }
 
+/**
+ * Rewrites the npm commands in the generated README (dev/build/preview) to use
+ * the package manager chosen for the project.
+ */
+export function updateReadmeCommands(projectPath: string, packageManager: AgentName): void {
+	const readmePath = path.join(projectPath, 'README.md');
+	if (!fs.existsSync(readmePath)) return;
+
+	const run = (script: string, args: string[] = []) =>
+		resolveCommandArray(packageManager, 'run', [script, ...args]).join(' ');
+
+	let content = fs.readFileSync(readmePath, 'utf-8');
+	content = content
+		.replaceAll('npm run dev -- --open', run('dev', ['--open']))
+		.replaceAll('npm run dev', run('dev'))
+		.replaceAll('npm run build', run('build'))
+		.replaceAll('npm run preview', run('preview'));
+
+	fs.writeFileSync(readmePath, content);
+}
+
 export function updateLibraryBuild(projectPath: string, packageManager: AgentName): void {
 	const pkgPath = path.join(projectPath, 'package.json');
 	const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));

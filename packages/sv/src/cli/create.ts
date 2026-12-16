@@ -439,6 +439,7 @@ export async function createProject(cwd: ProjectPath, options: Options) {
 		directory
 	]);
 	common.updateReadme(directory, prompt);
+	if (packageManager) common.updateReadmeCommands(directory, packageManager);
 
 	common.updateAgent(directory, language, packageManager ?? 'npm', loadedAddons);
 
