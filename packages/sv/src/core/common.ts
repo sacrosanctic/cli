@@ -2,12 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import * as p from '@clack/prompts';
-import {
-	color,
-	isVersionUnsupportedBelow,
-	type AgentName,
-	resolveCommandArray
-} from '@sveltejs/sv-utils';
+import { color, isVersionUnsupportedBelow, type AgentName, pmCommand } from '@sveltejs/sv-utils';
 import { Option, type Argument, type Command, type Help, type HelpConfiguration } from 'commander';
 import * as v from 'valibot';
 import pkg from '../../package.json' with { type: 'json' };
@@ -275,9 +270,7 @@ export function buildAndLogArgs(
 	else if (install) allArgs.push('--install', agent);
 	else allArgs.push('--package-manager', agent, '--no-install');
 
-	const message = resolveCommandArray(agent ?? 'npm', 'execute', [...allArgs, ...lastArgs]).join(
-		' '
-	);
+	const message = pmCommand(agent ?? 'npm', 'execute', [...allArgs, ...lastArgs]);
 
 	p.log.message(color.optional(color.dim(`To skip prompts next time, run:`)));
 	p.log.info(color.optional(message), { spacing: -1 });
@@ -318,15 +311,12 @@ export function updateReadmeCommands(projectPath: string, packageManager: AgentN
 	const readmePath = path.join(projectPath, 'README.md');
 	if (!fs.existsSync(readmePath)) return;
 
-	const run = (script: string, args: string[] = []) =>
-		resolveCommandArray(packageManager, 'run', [script, ...args]).join(' ');
-
 	let content = fs.readFileSync(readmePath, 'utf-8');
 	content = content
-		.replaceAll('npm run dev -- --open', run('dev', ['--open']))
-		.replaceAll('npm run dev', run('dev'))
-		.replaceAll('npm run build', run('build'))
-		.replaceAll('npm run preview', run('preview'));
+		.replaceAll('npm run dev -- --open', pmCommand(packageManager, 'run', ['dev', '--open']))
+		.replaceAll('npm run dev', pmCommand(packageManager, 'run', ['dev']))
+		.replaceAll('npm run build', pmCommand(packageManager, 'run', ['build']))
+		.replaceAll('npm run preview', pmCommand(packageManager, 'run', ['preview']));
 
 	fs.writeFileSync(readmePath, content);
 }
@@ -336,7 +326,7 @@ export function updateLibraryBuild(projectPath: string, packageManager: AgentNam
 	const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
 
 	if (pkg.scripts?.build && typeof pkg.scripts.build === 'string') {
-		const prepackCmd = resolveCommandArray(packageManager, 'run', ['prepack']).join(' ');
+		const prepackCmd = pmCommand(packageManager, 'run', ['prepack']);
 		pkg.scripts.build = pkg.scripts.build.replace('npm run prepack', prepackCmd);
 		fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, '\t') + '\n');
 	}

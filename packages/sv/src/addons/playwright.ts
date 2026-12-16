@@ -1,5 +1,5 @@
 import { log } from '@clack/prompts';
-import { color, dedent, defineDemoPage, resolveCommandArray, transforms } from '@sveltejs/sv-utils';
+import { color, dedent, defineDemoPage, pmCommand, transforms } from '@sveltejs/sv-utils';
 import { type Addon, defineAddon, defineAddonOptions } from '../core/config.ts';
 import type { AddonOptions } from '../core/options.ts';
 import { addToTypeConfigInclude } from './common.ts';
@@ -31,9 +31,6 @@ const addon: Addon<AddonOptions<PlaywrightOptions>, 'playwright'> = defineAddon(
 		dependencyVersion,
 		packageManager
 	}) => {
-		const runScript = (script: string, args: string[] = []) =>
-			resolveCommandArray(packageManager, 'run', [script, ...args]).join(' ');
-
 		sv.devDependency('@playwright/test', '^1.65.1');
 
 		sv.file(
@@ -41,7 +38,7 @@ const addon: Addon<AddonOptions<PlaywrightOptions>, 'playwright'> = defineAddon(
 			transforms.json(({ data, json }) => {
 				json.packageScriptsUpsert(data, 'test:e2e', 'playwright test');
 				json.packageScriptsUpsert(data, 'test:e2e', 'playwright install', { mode: 'prepend' });
-				json.packageScriptsUpsert(data, 'test', runScript('test:e2e'));
+				json.packageScriptsUpsert(data, 'test', pmCommand(packageManager, 'run', ['test:e2e']));
 			})
 		);
 
@@ -98,7 +95,7 @@ const addon: Addon<AddonOptions<PlaywrightOptions>, 'playwright'> = defineAddon(
 
 				const config = {
 					webServer: {
-						command: `${runScript('build')} && ${runScript('preview')}`,
+						command: `${pmCommand(packageManager, 'run', ['build'])} && ${pmCommand(packageManager, 'run', ['preview'])}`,
 						port: 4173
 					},
 					testMatch: '**/*.e2e.{ts,js}'
@@ -131,7 +128,7 @@ const addon: Addon<AddonOptions<PlaywrightOptions>, 'playwright'> = defineAddon(
 		const steps: string[] = [];
 
 		steps.push(
-			`Run ${color.command(resolveCommandArray(packageManager, 'execute-local', ['playwright', 'install']))} to download browsers`
+			`Run ${color.command(pmCommand(packageManager, 'execute-local', ['playwright', 'install']))} to download browsers`
 		);
 
 		if (isKit && options.demo) {
@@ -139,7 +136,7 @@ const addon: Addon<AddonOptions<PlaywrightOptions>, 'playwright'> = defineAddon(
 		}
 
 		steps.push(
-			`Run ${color.command(resolveCommandArray(packageManager, 'run', ['test:e2e']))} to execute the example tests`
+			`Run ${color.command(pmCommand(packageManager, 'run', ['test:e2e']))} to execute the example tests`
 		);
 
 		return steps;

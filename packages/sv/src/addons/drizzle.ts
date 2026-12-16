@@ -6,7 +6,8 @@ import {
 	dedent,
 	type TransformFn,
 	transforms,
-	resolveCommandArray,
+	pmCommand,
+	type Command,
 	createPrinter,
 	svelteConfig,
 	defineEnv,
@@ -542,8 +543,8 @@ const addon: Addon<AddonOptions<DrizzleOptions>, 'drizzle'> = defineAddon({
 	},
 
 	nextSteps: ({ options, packageManager, dependencyVersion }) => {
-		const pm = (command: Parameters<typeof resolveCommandArray>[1], args: string[]) =>
-			color.command(resolveCommandArray(packageManager, command, args));
+		const pm = (command: Command, args: string[]) =>
+			color.command(pmCommand(packageManager, command, args));
 		const steps: string[] = [];
 
 		if (options.database === 'd1') {

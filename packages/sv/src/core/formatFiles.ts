@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as p from '@clack/prompts';
-import { color, loadPackageJson, resolveCommand } from '@sveltejs/sv-utils';
+import { color, loadPackageJson, type AgentName } from '@sveltejs/sv-utils';
 import * as walk from 'empathic/walk';
-import { exec, NonZeroExitError } from 'tinyexec';
+import { NonZeroExitError } from 'tinyexec';
 import { isNodeError } from './common.js';
+import { pmExec } from './execute.ts';
 import { detectPackageManager } from './package-manager.ts';
 import { findWorkspaceRoot } from './workspace.ts';
 
@@ -20,11 +21,10 @@ export async function formatFiles(options: { cwd: string }): Promise<void> {
 	}
 
 	const packageManager = await detectPackageManager(script.dir);
-	const cmd = resolveCommand(packageManager, 'run', [script.name])!;
 
 	const { start, stop } = p.spinner();
 	start(`Running ${packageManager} run ${script.name}`);
-	const { error } = await run(cmd.command, cmd.args, script.dir);
+	const { error } = await run(packageManager, script);
 	if (error !== undefined) {
 		stop('Failed to format files');
 		p.log.error(error);
@@ -47,12 +47,14 @@ export function findFormatScript(cwd: string): { dir: string; name: 'format' | '
 }
 
 async function run(
-	command: string,
-	args: string[],
-	cwd: string
+	agent: AgentName,
+	script: { dir: string; name: 'format' | 'fmt' }
 ): Promise<{ error?: string; notFound?: boolean }> {
 	try {
-		await exec(command, args, { nodeOptions: { cwd, stdio: 'pipe' }, throwOnError: true });
+		await pmExec(agent, 'run', [script.name], {
+			nodeOptions: { cwd: script.dir, stdio: 'pipe' },
+			throwOnError: true
+		});
 		return {};
 	} catch (e) {
 		if (e instanceof NonZeroExitError) {
@@ -62,7 +64,7 @@ async function run(
 			return { error: message };
 		}
 		if (!isNodeError(e)) return { error: 'unknown error' };
-		if (e.code === 'ENOENT') return { notFound: true, error: `${command} not found` };
+		if (e.code === 'ENOENT') return { notFound: true, error: `${agent} not found` };
 		return { error: e.message };
 	}
 }

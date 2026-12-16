@@ -887,9 +887,15 @@ export declare const parse: {
 };
 export declare function resolveCommandArray(
 	agent: Agent,
-	command: Command,
-	args: string[]
+	command: Command$1,
+	args?: string[]
 ): string[];
+export declare function resolveCommandArgs(
+	agent: Agent,
+	command: Command$1,
+	args?: string[]
+): string[];
+export declare function pmCommand(agent: Agent, command: Command$1, args?: string[]): string;
 type SvelteConfigKind = 'svelte' | 'vite';
 type SvelteConfigPath = `${'svelte.config' | 'vite.config'}.${'js' | 'ts'}`;
 type SvelteConfigLocation = {
@@ -1061,6 +1067,7 @@ export {
 	type AgentName,
 	type TsEstree as AstTypes,
 	COMMANDS,
+	type Command,
 	type Comments,
 	type ConfigFileReader,
 	type DemoPage,

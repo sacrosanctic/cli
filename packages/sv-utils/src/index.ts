@@ -7,10 +7,13 @@ export {
 	AGENTS,
 	type AgentName,
 	COMMANDS,
+	type Command,
 	constructCommand,
 	detect,
+	pmCommand,
 	resolveCommand,
-	resolveCommandArray
+	resolveCommandArray,
+	resolveCommandArgs
 } from './pm.ts';
 
 // Package manager use cases (`allowBuilds`, ...), so add-ons never branch on the package manager

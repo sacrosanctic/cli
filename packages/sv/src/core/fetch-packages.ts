@@ -3,7 +3,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip } from 'node:zlib';
-import { color, coerceVersion, downloadJson, resolveCommandArray, type AgentName } from '@sveltejs/sv-utils';
+import { color, coerceVersion, downloadJson, pmCommand, type AgentName } from '@sveltejs/sv-utils';
 import * as packageJson from 'empathic/package';
 import { unpackTar } from 'modern-tar/fs';
 import * as v from 'valibot';
@@ -53,9 +53,7 @@ export function verifyPackage(
 	const builtFor = addonSv.version ?? addonSvVersion;
 	const rerun =
 		`This may cause compatibility issues. If it fails, run it with the sv it was built for:\n` +
-		color.optional(
-			resolveCommandArray(packageManager, 'execute', ['sv@' + builtFor, 'add', specifier]).join(' ')
-		);
+		color.optional(pmCommand(packageManager, 'execute', ['sv@' + builtFor, 'add', specifier]));
 
 	if (coerceVersion(pkg.version).major !== addonSv.major) {
 		return (

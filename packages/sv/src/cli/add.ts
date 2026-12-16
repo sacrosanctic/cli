@@ -3,7 +3,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { isDeepStrictEqual } from 'node:util';
 import * as p from '@clack/prompts';
-import { coerceVersion, color, resolveCommandArray } from '@sveltejs/sv-utils';
+import { coerceVersion, color, pmCommand } from '@sveltejs/sv-utils';
 import { Command } from 'commander';
 import * as pkg from 'empathic/package';
 import * as v from 'valibot';
@@ -980,7 +980,7 @@ export async function runAddonsApply({
 	const nextSteps = getNextSteps(successfulAddons, finalWorkspace, answers, setupResults);
 	if (packageManager && !depsInstalled && installNeeded) {
 		nextSteps.unshift(
-			`Install ${color.command(packageManager)}, then run ${color.command(resolveCommandArray(packageManager, 'install', []))}`
+			`Install ${color.command(packageManager)}, then run ${color.command(pmCommand(packageManager, 'install'))}`
 		);
 	}
 

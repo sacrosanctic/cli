@@ -11,14 +11,13 @@ import {
 	detect,
 	isVersionUnsupportedBelow,
 	pm,
-	resolveCommand,
 	transforms,
 	type TransformFn
 } from '@sveltejs/sv-utils';
 import { Option } from 'commander';
 import * as find from 'empathic/find';
-import { exec } from 'tinyexec';
 import { errorAndExit } from './common.ts';
+import { pmExec } from './execute.ts';
 
 export const AGENT_NAMES: AgentName[] = AGENTS.filter(
 	(agent): agent is AgentName => !agent.includes('@')
@@ -113,9 +112,7 @@ export async function installDependencies(
 		retainLog: true
 	});
 
-	const { command, args } = resolveCommand(agent, 'install', flags)!;
-
-	const proc = exec(command, args, { nodeOptions: { cwd }, throwOnError: false });
+	const proc = pmExec(agent, 'install', flags, { nodeOptions: { cwd }, throwOnError: false });
 
 	const output: string[] = [];
 	try {

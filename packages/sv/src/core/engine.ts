@@ -6,14 +6,13 @@ import {
 	fileExists,
 	isRangeWithin,
 	loadFile,
+	pmCommand,
 	saveFile,
-	resolveCommand,
 	type AgentName,
 	transforms,
 	type Package,
 	minimizeDiff
 } from '@sveltejs/sv-utils';
-import { exec } from 'tinyexec';
 import { sort_record, filePaths } from './common.ts';
 import {
 	createLoadedAddon,
@@ -28,6 +27,7 @@ import {
 	type SvApi
 } from './config.ts';
 import { TESTING } from './env.ts';
+import { pmExec } from './execute.ts';
 import type { Question } from './options.ts';
 import { createWorkspace, type Workspace } from './workspace.ts';
 
@@ -367,18 +367,13 @@ export async function executeCommand(
 	stdio: 'inherit' | 'pipe',
 	outputPrefix = ''
 ): Promise<void> {
-	const { command, args } = resolveCommand(workspace.packageManager, kind, commandArgs)!;
-
-	const executedCommand = [command, ...args].join(' ');
+	const executedCommand = pmCommand(workspace.packageManager, kind, commandArgs);
 	if (!TESTING) {
 		p.log.step(`${outputPrefix}Running external command ${color.optional(`(${executedCommand})`)}`);
 	}
 
-	// adding --yes as the first parameter helps avoiding the "Need to install the following packages:" message
-	if (kind === 'execute' && workspace.packageManager === 'npm') args.unshift('--yes');
-
 	try {
-		await exec(command, args, {
+		await pmExec(workspace.packageManager, kind, commandArgs, {
 			nodeOptions: { cwd: workspace.cwd, stdio: TESTING ? 'pipe' : stdio },
 			throwOnError: true
 		});

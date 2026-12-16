@@ -1,10 +1,10 @@
 import path from 'node:path';
 import process from 'node:process';
-import { color, resolveCommand, resolveCommandArray } from '@sveltejs/sv-utils';
+import { color, pmCommand } from '@sveltejs/sv-utils';
 import { Command } from 'commander';
 import * as find from 'empathic/find';
-import { execSync } from 'tinyexec';
 import { cliOptions, forwardExitCode } from '../core/common.ts';
+import { pmExecSync } from '../core/execute.ts';
 import { detectPackageManager } from '../core/package-manager.ts';
 import { findWorkspaceRoot } from '../core/workspace.ts';
 
@@ -34,7 +34,7 @@ async function runCheck(cwd: string, args: string[]) {
 
 	if (!installed) {
 		console.error(
-			`'svelte-check' is not installed in your project. Install it with: ${color.command(resolveCommandArray(pm, 'add', ['-D', 'svelte-check']))}`
+			`'svelte-check' is not installed in your project. Install it with: ${color.command(pmCommand(pm, 'add', ['-D', 'svelte-check']))}`
 		);
 		process.exit(1);
 	}
@@ -46,8 +46,10 @@ async function runCheck(cwd: string, args: string[]) {
 
 	// avoids printing the stack trace for `sv` when `svelte-check` exits with an error code
 	try {
-		const cmd = resolveCommand(pm, 'execute-local', ['svelte-check', ...args])!;
-		execSync(cmd.command, cmd.args, { nodeOptions: { cwd, stdio: 'inherit' }, throwOnError: true });
+		pmExecSync(pm, 'execute-local', ['svelte-check', ...args], {
+			nodeOptions: { cwd, stdio: 'inherit' },
+			throwOnError: true
+		});
 	} catch (error) {
 		forwardExitCode(error);
 	} finally {

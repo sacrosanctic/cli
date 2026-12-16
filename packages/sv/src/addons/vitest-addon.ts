@@ -1,11 +1,4 @@
-import {
-	coerceVersion,
-	color,
-	createPrinter,
-	dedent,
-	resolveCommandArray,
-	transforms
-} from '@sveltejs/sv-utils';
+import { coerceVersion, color, createPrinter, dedent, transforms } from '@sveltejs/sv-utils';
 import { type Addon, defineAddon, defineAddonOptions } from '../core/config.ts';
 import type { AddonOptions } from '../core/options.ts';
 
@@ -56,11 +49,11 @@ const addon: Addon<AddonOptions<VitestOptions>, 'vitest'> = defineAddon({
 			transforms.json(({ data, json }) => {
 				json.packageScriptsUpsert(data, 'test:unit', 'vitest');
 				// we use `--run` so that vitest doesn't run in watch mode when running `test`
-				// `resolveCommandArray` adds the `--` separator only for agents that need it (e.g. npm)
+				// `pmCommand` adds the `--` separator only for agents that need it (e.g. npm)
 				json.packageScriptsUpsert(
 					data,
 					'test',
-					resolveCommandArray(packageManager, 'run', ['test:unit', '--run']).join(' '),
+					pmCommand(packageManager, 'run', ['test:unit', '--run']),
 					{ mode: 'prepend' }
 				);
 			})
