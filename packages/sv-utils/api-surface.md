@@ -1051,6 +1051,7 @@ type ColorInput = string | string[];
 export declare const color: {
 	addon: (str: ColorInput) => string;
 	command: (str: ColorInput) => string;
+	pm: (agent: AgentName, command: Command, args?: string[]) => string;
 	env: (str: ColorInput) => string;
 	path: (str: ColorInput) => string;
 	route: (str: ColorInput) => string;

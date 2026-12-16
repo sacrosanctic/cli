@@ -1,4 +1,4 @@
-import { color, fileExists, transforms, pmCommand, pm, svelteConfig } from '@sveltejs/sv-utils';
+import { color, fileExists, transforms, pm, svelteConfig } from '@sveltejs/sv-utils';
 import { type Addon, defineAddon, defineAddonOptions } from '../core/config.ts';
 import type { AddonOptions } from '../core/options.ts';
 import { addToTypeConfigInclude, addToTypeConfigType, getNodeTypesVersion } from './common.ts';
@@ -150,7 +150,7 @@ const addon: Addon<AddonOptions<SveltekitAdapterOptions>, 'sveltekit-adapter'> =
 		const steps: string[] = [];
 		if (options.adapter === 'cloudflare') {
 			steps.push(
-				`Run ${color.command(pmCommand(packageManager, 'execute', ['cf', 'deploy']))} to deploy to ${color.addon('cloudflare')}`
+				`Run ${color.pm(packageManager, 'execute', ['cf', 'deploy'])} to deploy to ${color.addon('cloudflare')}`
 			);
 		}
 		return steps;

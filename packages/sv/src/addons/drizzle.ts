@@ -6,8 +6,6 @@ import {
 	dedent,
 	type TransformFn,
 	transforms,
-	pmCommand,
-	type Command,
 	createPrinter,
 	svelteConfig,
 	defineEnv,
@@ -543,14 +541,12 @@ const addon: Addon<AddonOptions<DrizzleOptions>, 'drizzle'> = defineAddon({
 	},
 
 	nextSteps: ({ options, packageManager, dependencyVersion }) => {
-		const pm = (command: Command, args: string[]) =>
-			color.command(pmCommand(packageManager, command, args));
 		const steps: string[] = [];
 
 		if (options.database === 'd1') {
 			if (!dependencyVersion('@sveltejs/adapter-cloudflare')) {
 				steps.push(
-					`Cloudflare D1 requires ${color.addon('@sveltejs/adapter-cloudflare')}. Run ${pm('execute', ['sv', 'add', 'sveltekit-adapter=adapter:cloudflare'])} to add it`
+					`Cloudflare D1 requires ${color.addon('@sveltejs/adapter-cloudflare')}. Run ${color.pm(packageManager, 'execute', ['sv', 'add', 'sveltekit-adapter=adapter:cloudflare'])} to add it`
 				);
 			}
 
@@ -559,19 +555,23 @@ const addon: Addon<AddonOptions<DrizzleOptions>, 'drizzle'> = defineAddon({
 			);
 
 			steps.push(
-				`Run ${pm('execute', ['cf', 'd1', 'create', '<DATABASE_NAME>'])} to generate a D1 database ID for your ${color.path('cloudflare.config.ts')}`
+				`Run ${color.pm(packageManager, 'execute', ['cf', 'd1', 'create', '<DATABASE_NAME>'])} to generate a D1 database ID for your ${color.path('cloudflare.config.ts')}`
 			);
 		}
 
 		if (options.docker) {
-			steps.push(`Run ${pm('run', ['db:start'])} to start the docker container`);
+			steps.push(
+				`Run ${color.pm(packageManager, 'run', ['db:start'])} to start the docker container`
+			);
 		} else if (options.database !== 'd1') {
 			steps.push(
 				`Check ${color.env('DATABASE_URL')} in ${color.path('.env')} and adjust it to your needs`
 			);
 		}
 
-		steps.push(`Run ${pm('run', ['db:push'])} to update your database schema`);
+		steps.push(
+			`Run ${color.pm(packageManager, 'run', ['db:push'])} to update your database schema`
+		);
 
 		return steps;
 	}

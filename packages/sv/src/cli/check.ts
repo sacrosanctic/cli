@@ -1,6 +1,6 @@
 import path from 'node:path';
 import process from 'node:process';
-import { color, pmCommand } from '@sveltejs/sv-utils';
+import { color } from '@sveltejs/sv-utils';
 import { Command } from 'commander';
 import * as find from 'empathic/find';
 import { cliOptions, forwardExitCode } from '../core/common.ts';
@@ -34,7 +34,7 @@ async function runCheck(cwd: string, args: string[]) {
 
 	if (!installed) {
 		console.error(
-			`'svelte-check' is not installed in your project. Install it with: ${color.command(pmCommand(pm, 'add', ['-D', 'svelte-check']))}`
+			`'svelte-check' is not installed in your project. Install it with: ${color.pm(pm, 'add', ['-D', 'svelte-check'])}`
 		);
 		process.exit(1);
 	}

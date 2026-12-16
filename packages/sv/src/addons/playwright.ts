@@ -128,16 +128,14 @@ const addon: Addon<AddonOptions<PlaywrightOptions>, 'playwright'> = defineAddon(
 		const steps: string[] = [];
 
 		steps.push(
-			`Run ${color.command(pmCommand(packageManager, 'execute-local', ['playwright', 'install']))} to download browsers`
+			`Run ${color.pm(packageManager, 'execute-local', ['playwright', 'install'])} to download browsers`
 		);
 
 		if (isKit && options.demo) {
 			steps.push(`Visit ${color.route('/demo/playwright')} to see the demo page`);
 		}
 
-		steps.push(
-			`Run ${color.command(pmCommand(packageManager, 'run', ['test:e2e']))} to execute the example tests`
-		);
+		steps.push(`Run ${color.pm(packageManager, 'run', ['test:e2e'])} to execute the example tests`);
 
 		return steps;
 	}

@@ -1,4 +1,5 @@
 import { styleText } from 'node:util';
+import { pmCommand, type AgentName, type Command } from './pm.ts';
 
 type ColorInput = string | string[];
 const toStr = (input: ColorInput): string => (Array.isArray(input) ? input.join(' ') : input);
@@ -7,6 +8,9 @@ export const color = {
 	// Semantic colors
 	addon: (str: ColorInput): string => styleText('greenBright', toStr(str)),
 	command: (str: ColorInput): string => styleText(['bold', 'cyanBright'], toStr(str)),
+	/** Resolves and styles a package-manager command, e.g. `color.pm(agent, 'run', ['dev'])`. */
+	pm: (agent: AgentName, command: Command, args: string[] = []): string =>
+		color.command(pmCommand(agent, command, args)),
 	env: (str: ColorInput): string => styleText('yellow', toStr(str)),
 	path: (str: ColorInput): string => styleText('blueBright', toStr(str)),
 	route: (str: ColorInput): string => styleText(['bold', 'underline'], toStr(str)),

@@ -7,7 +7,6 @@ import {
 	color,
 	dedent,
 	transforms,
-	pmCommand,
 	createPrinter,
 	type TransformFn,
 	coerceVersion,
@@ -668,8 +667,8 @@ const addon: Addon<AddonOptions<BetterAuthOptions>, 'better-auth'> = defineAddon
 
 	nextSteps: ({ options, packageManager }) => {
 		const steps = [
-			`Run ${color.command(pmCommand(packageManager, 'run', ['auth:schema']))} to generate the auth schema`,
-			`Run ${color.command(pmCommand(packageManager, 'run', ['db:push']))} to update your database`,
+			`Run ${color.pm(packageManager, 'run', ['auth:schema'])} to generate the auth schema`,
+			`Run ${color.pm(packageManager, 'run', ['db:push'])} to update your database`,
 			`Check ${color.env('ORIGIN')} & ${color.env('BETTER_AUTH_SECRET')} in ${color.path('.env')} and adjust it to your needs`
 		];
 		if (options.demo.includes('github')) {

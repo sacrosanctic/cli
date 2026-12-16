@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import * as p from '@clack/prompts';
-import { color, loadPackageJson, pmCommand } from '@sveltejs/sv-utils';
+import { color, loadPackageJson } from '@sveltejs/sv-utils';
 import { Command, Option } from 'commander';
 import * as v from 'valibot';
 import { getAddonDetails } from '../addons/index.ts';
@@ -169,9 +169,9 @@ export const create = new Command('create')
 				steps.push(`  ${i++}: Install ${color.command(pm)}`);
 			}
 			if (!packageManager || !depsInstalled) {
-				steps.push(`  ${i++}: ${color.command(pmCommand(pm, 'install'))}`);
+				steps.push(`  ${i++}: ${color.pm(pm, 'install')}`);
 			}
-			steps.push(`  ${i++}: ${color.command(pmCommand(pm, 'run', ['dev', '--open']))}\n`);
+			steps.push(`  ${i++}: ${color.pm(pm, 'run', ['dev', '--open'])}\n`);
 			steps.push(`To close the dev server, hit ${color.command('Ctrl-C')}`);
 
 			if (addOnNextSteps.length > 0) {
