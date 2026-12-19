@@ -12,8 +12,8 @@ import {
 	transforms,
 	type AstTypes
 } from '@sveltejs/sv-utils';
-import { dist_dir } from '../core/dist.ts';
 import { assertPrompt } from '../core/common.ts';
+import { dist_dir } from '../core/dist.ts';
 import { parseImportPath } from '../core/npm-registry.ts';
 import { defineTemplate } from '../core/templates.ts';
 

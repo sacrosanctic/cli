@@ -191,34 +191,9 @@ function withName(config: AddonDefinition): AddonDefinition {
 	return config;
 }
 
-// ============================================================================
-// Addon Pipeline Flow
-// ============================================================================
-//
-//   CLI args
-//      │
-//      ▼
-//   AddonInput[]        ──  Stage 1: Raw user input ("eslint", "file:../x")
-//      │
-//      │  classifyAddons()
-//      ▼
-//   AddonReference[]    ──  Stage 2: Classified source (official/file/npm)
-//      │
-//      │  resolveAddons()
-//      ▼
-//   LoadedAddon[]       ──  Stage 3: Code loaded (addon definition present)
-//      │
-//      │  promptAddonQuestions(), one dependency level at a time:
-//      │    prompt → setupAddons() → `dependsOn` adds the next level with its `preferredOptions`
-//      ▼
-//   PreparedAddon[]     ──  Stage 4: Setup done (dependencies resolved, dynamic options merged)
-//   ConfiguredAddon[]   ──  Stage 5: User configured (answers collected)
-//      │
-//      │  applyAddons()
-//      ▼
-//   AddonResult[]       ──  Stage 6: Execution complete
-//
-// ============================================================================
+// The add-on pipeline (and the template pipeline it sits inside) is diagrammed
+// in the `Architecture` section of `CONTRIBUTING.md`. The stage types below
+// document each step's data shape.
 
 /**
  * Stage 1: Raw CLI input - what the user typed

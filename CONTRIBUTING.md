@@ -19,6 +19,77 @@ The following folders are synced from other repositories, changes to these files
 
 - `packages/sv/src/addons/ai-tools/**` -> [sveltejs/ai-tools](https://github.com/sveltejs/ai-tools)
 
+## Architecture
+
+The template and add-on pipelines that `sv create` drives, from build time to a formatted project:
+
+```mermaid
+flowchart TD
+    classDef fn fill:#eef2ff,stroke:#6366f1,color:#1e1b4b;
+    classDef data fill:#f0fdf4,stroke:#22c55e,color:#14532d;
+
+    subgraph build["build time"]
+        gen["generate-kit-template.js"]:::fn
+        manifest["File[] manifest<br/>(TS-complete sources)"]:::data
+    end
+
+    cli["CLI args + prompts"]:::data
+
+    subgraph tpl["template pipeline"]
+        getTemplate["getTemplate()"]:::fn
+        tdef["Template"]:::data
+        createKit["createKit() → create()"]:::fn
+        variant["processTemplateFiles()"]:::fn
+        finalize["finalize_package_json()"]:::fn
+        files["project files"]:::data
+        applyTpl["applyTemplate()"]:::fn
+        run["template.run()"]:::fn
+        result["ApplyTemplateResult"]:::data
+    end
+
+    subgraph addons["add-on pipeline"]
+        classify["classifyAddons()"]:::fn
+        refs["AddonReference[]"]:::data
+        resolve["resolveAddons()"]:::fn
+        loaded["LoadedAddon[]"]:::data
+        prompt["promptAddonQuestions()"]:::fn
+        configured["ConfiguredAddon[]"]:::data
+        runAddons["runAddonsApply()"]:::fn
+        addonResult["AddonResult[]"]:::data
+    end
+
+    subgraph fin["finalize"]
+        install["installDependencies()"]:::fn
+        format["formatFiles()"]:::fn
+        done["created project"]:::data
+    end
+
+    cli --> getTemplate
+    cli --> classify
+    gen --> manifest
+    getTemplate --> tdef --> createKit
+    manifest --> variant
+    createKit --> variant
+    variant --> files --> finalize
+    finalize -- "skipped when neither run nor deps" --> applyTpl
+    applyTpl --> run --> result
+    result -. "installNeeded" .-> install
+    applyTpl --> runAddons
+
+    classify --> refs --> resolve --> loaded --> prompt --> configured --> runAddons
+    prompt -. "dependsOn adds a level" .-> resolve
+
+    runAddons --> addonResult --> install --> format --> done
+```
+
+Notes that the diagram can't show:
+
+- The stage boundaries map to the code's natural seams: `processTemplateFiles()` derives the language variant, `create()` is the static scaffolder, `applyTemplate()` is the template runtime.
+- Add-on **prompts** run before any file is written; only add-on **apply** comes after the template has executed.
+- `formatFiles()` formats the whole project via the workspace's nearest `format`/`fmt` script. `ApplyTemplateResult.filesToFormat` matters on the `sv add` path, not `create`.
+- Legacy `files.types=*.json` manifests exist only for the `svelte` (create-vite) template, whose language variants are upstream-authored rather than derivable by stripping.
+- The staged add-on types (`AddonInput` → `AddonResult`) are documented in `packages/sv/src/core/config.ts`.
+
 ## Preparing
 
 This project is a monorepo managed with `pnpm` workspaces. Install it [here](https://pnpm.io/installation).
