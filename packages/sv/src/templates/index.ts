@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { sanitizeName } from '@sveltejs/sv-utils';
 import { sort_record, filePaths, type PackageJSON } from '../core/common.ts';
-import { mkdirp, copy, dist_dir, replace, kv } from '../core/dist.ts';
+import { mkdirp, copy, dist_dir, replace, kv } from '../core/manifest.ts';
 
 const publicTemplateTypes = ['minimal', 'demo', 'library', 'addon'] as const;
 export type TemplateType = (typeof publicTemplateTypes)[number] | 'svelte';

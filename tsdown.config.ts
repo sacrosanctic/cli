@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { defineConfig } from 'tsdown';
-import { dist_dir, mkdirp } from './packages/sv/src/core/dist.ts';
+import { dist_dir, mkdirp } from './packages/sv/src/core/manifest.ts';
 import { generate_addon_content } from './packages/sv/src/templates/scripts/generate-addon-template.js';
 import { generate_kit_template } from './packages/sv/src/templates/scripts/generate-kit-template.js';
 import { generate_vite_template } from './packages/sv/src/templates/scripts/generate-vite-template.js';

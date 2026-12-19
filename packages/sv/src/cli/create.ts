@@ -13,7 +13,7 @@ import {
 	type OptionValues,
 	type SetupResult
 } from '../core/config.ts';
-import { dist_dir } from '../core/dist.ts';
+import { dist_dir } from '../core/manifest.ts';
 import { formatFiles } from '../core/format-files.ts';
 import {
 	AGENT_NAMES,

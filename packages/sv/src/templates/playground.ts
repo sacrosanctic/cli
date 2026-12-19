@@ -12,7 +12,7 @@ import {
 	Walker
 } from '@sveltejs/sv-utils';
 import { sort_record, filePaths } from '../core/common.ts';
-import { dist_dir } from '../core/dist.ts';
+import { dist_dir } from '../core/manifest.ts';
 import { parseImportPath } from '../core/npm-registry.ts';
 
 export function validatePlaygroundUrl(link: string): boolean {
