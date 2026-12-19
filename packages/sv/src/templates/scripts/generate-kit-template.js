@@ -106,7 +106,8 @@ export function generate_kit_template(dist) {
 			if (name === '.meta.json') continue;
 
 			if (name === 'package.json') {
-				const packagesDir = path.resolve(pkgRoot, '..', '..', '..');
+				// `pkgRoot` is `packages/sv/src`; the workspace's `packages/` dir is two levels up
+				const packagesDir = path.resolve(pkgRoot, '..', '..');
 				const getVersion = (/** @type {string} */ pkgDir) => {
 					const pkgPath = path.join(packagesDir, pkgDir, 'package.json');
 					return JSON.parse(fs.readFileSync(pkgPath, 'utf8')).version;
