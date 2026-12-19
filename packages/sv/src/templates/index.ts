@@ -48,8 +48,8 @@ function write_template_files(template: string, types: LanguageType, name: strin
 	copy(`${dir}/package.json`, `${cwd}/package.json`, undefined, kv(name));
 	unpack_assets(`${dir}/assets`, cwd, kv(name));
 
-	const manifest = `${dir}/files.types=${types}.json`;
-	const files = JSON.parse(fs.readFileSync(manifest, 'utf-8')) as File[];
+	const listing = `${dir}/files.types=${types}.json`;
+	const files = JSON.parse(fs.readFileSync(listing, 'utf-8')) as File[];
 
 	files.forEach((file) => {
 		const dest = path.join(cwd, file.name);

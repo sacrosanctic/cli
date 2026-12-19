@@ -154,7 +154,7 @@ describe('cli', () => {
 
 				const normalized = relativeFile.replace(/\\/g, '/');
 
-				// Group ai-tools files by directory for manifest comparison
+				// Group ai-tools files by directory for listing comparison
 				if (aiToolsPattern.test(normalized)) {
 					const match = normalized.match(/(.+\/(?:skills|agents))\/(.*)/);
 					if (match) {
@@ -203,12 +203,12 @@ describe('cli', () => {
 				);
 			}
 
-			// Compare ai-tools file listings against sv-files-snapshots.md manifests
+			// Compare ai-tools file listings against sv-files-snapshots.md listings
 			for (const [dir, files] of Object.entries(aiToolsFiles)) {
-				const manifest = files.sort().join('\n') + '\n';
-				await expect(manifest).toMatchFileSnapshot(
+				const listing = files.sort().join('\n') + '\n';
+				await expect(listing).toMatchFileSnapshot(
 					path.resolve(snapPath, dir, 'sv-files-snapshots.md'),
-					`ai-tools manifest "${dir}" does not match snapshot`
+					`ai-tools listing "${dir}" does not match snapshot`
 				);
 			}
 

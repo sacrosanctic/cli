@@ -7,7 +7,7 @@ const addonsDir = path.resolve(import.meta.dirname, '../../addons');
 
 /**
  * Bundle every folder in `src/addons/<addon_name>/` that shares a `src/addons/<addon_name>.ts`
- * into an `addons/<folder>.json` manifest.
+ * into an `addons/<folder>.json` listing with an `assets/` payload — together, the add-on manifest.
  * @param {string} dist
  */
 export function generate_addon_content(dist) {

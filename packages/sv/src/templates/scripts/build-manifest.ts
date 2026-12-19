@@ -2,6 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { mkdirp } from '../../core/manifest.ts';
 
+/**
+ * Build-time helpers for assembling a manifest:
+ * the JSON listing half (`files.types=*.json`, `addons/<folder>.json`)
+ * and the binary `assets/` half.
+ */
+
 /** Sorted `/`-separated paths relative to `cwd` (posix even on Windows: names are matched by prefix and shipped in dist). */
 export function listFiles(cwd: string): string[] {
 	return fs
