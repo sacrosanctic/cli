@@ -72,3 +72,9 @@ export function copy(
 		}
 	}
 }
+
+/** Copy a packaged `assets/` directory into the project, undoing the `DOT-`
+ *  prefix and substituting placeholders in text assets. */
+export function unpack_assets(from: string, to: string, kv: Record<string, string> = {}): void {
+	copy(from, to, (name) => name.replace('DOT-', '.'), kv);
+}

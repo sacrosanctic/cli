@@ -34,7 +34,7 @@ export function generate_addon_content(dist) {
 		for (const name of names) {
 			if (name.startsWith('assets/')) {
 				// Same as templates: verbatim copy, `DOT-` prefix so dotfiles
-				// survive publishing. Runtime renames back via `fetchAssets()`.
+				// survive publishing. Runtime renames back via `unpack_assets()`.
 				saveAsset({
 					from: path.join(contentDir, name),
 					assetsDir: path.join(addonsDist, folder, 'assets'),

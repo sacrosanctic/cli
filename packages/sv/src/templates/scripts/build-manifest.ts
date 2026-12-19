@@ -13,7 +13,7 @@ export function listFiles(cwd: string): string[] {
 		.sort();
 }
 
-/** `DOT-` prefix so dotfiles survive publishing; renamed back at runtime by `fetchAssets()`. */
+/** `DOT-` prefix so dotfiles survive publishing; renamed back at runtime by `unpack_assets()`. */
 export function saveAsset({
 	from,
 	assetsDir,
