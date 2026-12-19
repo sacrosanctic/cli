@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { mkdirp } from '../../core/manifest.ts';
-import { saveAsset, listFiles } from './build-manifest.ts';
+import { mkdirp } from '../../core/fs.ts';
+import { saveAsset, listFiles } from './build-bundle.ts';
 
 const addonsDir = path.resolve(import.meta.dirname, '../../addons');
 
 /**
  * Bundle every folder in `src/addons/<addon_name>/` that shares a `src/addons/<addon_name>.ts`
- * into an `addons/<folder>.json` listing with an `assets/` payload — together, the add-on manifest.
+ * into an `addons/<folder>.json` listing with an `assets/` payload — together, the add-on bundle.
  * @param {string} dist
  */
 export function generate_addon_content(dist) {

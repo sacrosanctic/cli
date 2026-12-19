@@ -5,7 +5,7 @@ import { isNodeError } from './common.ts';
 
 /**
  * @returns an absolute path to the `dist` directory
- * containing the packaged manifests (templates and add-on content)
+ * containing the packaged template and add-on bundles
  *
  * this function can be called during runtime or devtime
  */

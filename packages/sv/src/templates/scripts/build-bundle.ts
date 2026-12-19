@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { mkdirp } from '../../core/manifest.ts';
+import { mkdirp } from '../../core/fs.ts';
 
 /**
- * Build-time helpers for assembling a manifest:
- * the JSON listing half (`files.types=*.json`, `addons/<folder>.json`)
+ * Build-time helpers for assembling a bundle:
+ * the file listing half (`files.types=*.json`, `addons/<folder>.json`)
  * and the binary `assets/` half.
  */
 
