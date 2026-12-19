@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { sanitizeName } from '@sveltejs/sv-utils';
 import { sort_record, filePaths, type PackageJSON } from '../core/common.ts';
-import { mkdirp, copy, dist_dir, replace, kv, unpack_assets } from '../core/fs.ts';
+import { mkdirp, dist_dir, replace, kv, unpack_assets } from '../core/fs.ts';
 
 const publicTemplateTypes = ['minimal', 'demo', 'library', 'addon'] as const;
 export type TemplateType = (typeof publicTemplateTypes)[number] | 'svelte';
@@ -45,7 +45,6 @@ export const templates: TemplateMetadata[] = publicTemplateTypes.map((dir) => {
 
 function write_template_files(template: string, types: LanguageType, name: string, cwd: string) {
 	const dir = path.join(dist_dir, 'templates', template);
-	copy(`${dir}/package.json`, `${cwd}/package.json`, undefined, kv(name));
 	unpack_assets(`${dir}/assets`, cwd, kv(name));
 
 	const listing = `${dir}/files.types=${types}.json`;

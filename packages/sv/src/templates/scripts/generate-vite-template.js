@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirp } from '../../core/fs.ts';
+import { listFiles } from './build-bundle.ts';
 
 /** @import { File, LanguageType } from '../index.ts' */
 
@@ -33,11 +34,7 @@ export function generate_vite_template(dist) {
 	const createVitePath = path.dirname(createVitePackageJson);
 	for (const { src, lang } of variants) {
 		const srcDir = path.join(createVitePath, src);
-		const files = fs
-			.readdirSync(srcDir, { recursive: true, withFileTypes: true })
-			.filter((entry) => entry.isFile())
-			.map(({ parentPath, name }) => path.join(path.relative(srcDir, parentPath), name))
-			.sort();
+		const files = listFiles(srcDir);
 
 		for (const name of files) {
 			const srcPath = path.join(srcDir, name);

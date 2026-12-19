@@ -4,6 +4,7 @@ import path from 'node:path';
 import { format } from 'oxfmt';
 import oxfmtConfig from '../../../../../oxfmt.config.ts';
 import { mkdirp } from '../../core/fs.ts';
+import { listFiles } from './build-bundle.ts';
 
 /** @import { File, LanguageType } from '../index.ts' */
 /** @import { PackageJSON } from '../../core/common.ts' */
@@ -112,12 +113,7 @@ export async function generate_kit_template(dist) {
 			none: []
 		};
 
-		const files = fs
-			.readdirSync(cwd, { recursive: true, withFileTypes: true })
-			.filter((entry) => entry.isFile())
-			.map(({ parentPath, name }) => path.join(path.relative(cwd, parentPath), name))
-			.sort();
-		for (const name of files) {
+		for (const name of listFiles(cwd)) {
 			if (name === '.meta.json') continue;
 
 			if (name === 'package.json') {
@@ -139,7 +135,6 @@ export async function generate_kit_template(dist) {
 				contents = replaceWorkspace(contents, '@sveltejs/sv-utils', getVersion('sv-utils'));
 
 				const variants = package_variants(JSON.parse(contents), template);
-				fs.writeFileSync(path.join(dir, 'package.json'), contents);
 				for (const lang of /** @type {LanguageType[]} */ (['typescript', 'checkjs', 'none'])) {
 					types[lang].push({ name, contents: JSON.stringify(variants[lang], null, '\t') + '\n' });
 				}

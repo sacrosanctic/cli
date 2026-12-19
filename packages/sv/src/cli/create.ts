@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import * as p from '@clack/prompts';
-import { color, loadPackageJson, resolveCommandArray } from '@sveltejs/sv-utils';
+import { color, resolveCommandArray } from '@sveltejs/sv-utils';
 import { Command, Option } from 'commander';
 import * as v from 'valibot';
 import { getAddonDetails } from '../addons/index.ts';
@@ -501,6 +501,25 @@ interface CreateVirtualWorkspaceOptions {
 	type: LanguageType;
 }
 
+/**
+ * The bundled `package.json` for a template/language pair, read from the
+ * matching listing (falling back to the `typescript` listing, which every
+ * bundle has — e.g. the `svelte` bundle has no `checkjs` variant).
+ */
+function templatePackageJson(template: TemplateType, type: LanguageType): common.PackageJSON {
+	for (const language of [type, 'typescript'] as const) {
+		const listing = path.join(dist_dir, 'templates', template, `files.types=${language}.json`);
+		const files = JSON.parse(fs.readFileSync(listing, 'utf-8')) as Array<{
+			name: string;
+			contents: string;
+		}>;
+		const entry = files.find((file) => file.name === 'package.json');
+		if (entry) return JSON.parse(entry.contents) as common.PackageJSON;
+	}
+
+	throw new Error(`templates/${template}: no package.json in the bundles`);
+}
+
 export async function createVirtualWorkspace({
 	cwd,
 	template,
@@ -523,8 +542,7 @@ export async function createVirtualWorkspace({
 	}
 
 	// Let's read the package.json of the template we will use and add the dependencies to the override
-	const templatePackageJsonPath = path.join(dist_dir, 'templates', template);
-	const { data: packageJson } = loadPackageJson(templatePackageJsonPath);
+	const packageJson = templatePackageJson(template, type);
 	override.dependencies = {
 		...packageJson.devDependencies,
 		...packageJson.dependencies,
