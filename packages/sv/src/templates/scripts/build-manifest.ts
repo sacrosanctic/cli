@@ -1,0 +1,32 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { mkdirp } from '../../core/manifest.ts';
+
+/** Sorted `/`-separated paths relative to `cwd` (posix even on Windows: names are matched by prefix and shipped in dist). */
+export function listFiles(cwd: string): string[] {
+	return fs
+		.readdirSync(cwd, { recursive: true, withFileTypes: true })
+		.filter((entry) => entry.isFile())
+		.map(({ parentPath, name }) =>
+			path.posix.join(path.relative(cwd, parentPath).replaceAll(path.sep, '/'), name)
+		)
+		.sort();
+}
+
+/** `DOT-` prefix so dotfiles survive publishing; renamed back at runtime by `fetchAssets()`. */
+export function saveAsset({
+	from,
+	assetsDir,
+	name,
+	destName
+}: {
+	from: string;
+	assetsDir: string;
+	name: string;
+	destName?: string;
+}): string {
+	const dest = path.join(assetsDir, (destName ?? name).replace(/^\./, 'DOT-'));
+	mkdirp(path.dirname(dest));
+	fs.copyFileSync(from, dest);
+	return dest;
+}

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { saveAsset, listFiles, mkdirp } from '../../core/manifest.ts';
+import { mkdirp } from '../../core/manifest.ts';
+import { saveAsset, listFiles } from './build-manifest.ts';
 
 const addonsDir = path.resolve(import.meta.dirname, '../../addons');
 
