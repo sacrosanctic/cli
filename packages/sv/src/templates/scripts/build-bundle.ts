@@ -3,13 +3,19 @@ import path from 'node:path';
 import { mkdirp } from '../../core/fs.ts';
 
 /**
- * Build-time helpers for assembling a bundle:
+ * Build-time helpers for assembling a content bundle:
  * the file listing half (`files.types=*.json`, `addons/<folder>.json`)
  * and the binary `assets/` half.
  */
 
-/** Sorted `/`-separated paths relative to `cwd` (posix even on Windows: names are matched by prefix and shipped in dist). */
-export function listFiles(cwd: string): string[] {
+/**
+ * A content module is the `<name>.ts` implementation plus its `<name>/`
+ * content directory, whose files are either text (bundled into the
+ * `<name>.json` listing) or binary (bundled into `assets/`).
+ */
+
+/** Sorted `/`-separated paths relative to the content directory (posix even on Windows: names are matched by prefix and shipped in dist). */
+export function list_content(cwd: string): string[] {
 	return fs
 		.readdirSync(cwd, { recursive: true, withFileTypes: true })
 		.filter((entry) => entry.isFile())

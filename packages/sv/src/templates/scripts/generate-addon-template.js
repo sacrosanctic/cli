@@ -1,13 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { mkdirp } from '../../core/fs.ts';
-import { saveAsset, listFiles } from './build-bundle.ts';
+import { saveAsset, list_content } from './build-bundle.ts';
 
 const addonsDir = path.resolve(import.meta.dirname, '../../addons');
 
 /**
- * Bundle every folder in `src/addons/<addon_name>/` that shares a `src/addons/<addon_name>.ts`
- * into an `addons/<folder>.json` listing with an `assets/` payload — together, the add-on bundle.
+ * Bundle the content directory of every content module in `src/addons/<addon_name>/`
+ * that shares a `src/addons/<addon_name>.ts` into an `addons/<folder>.json` listing
+ * with an `assets/` payload — together, the add-on's content bundle.
  * @param {string} dist
  */
 export function generate_addon_content(dist) {
@@ -28,7 +29,7 @@ export function generate_addon_content(dist) {
 	for (const folder of folders) {
 		const contentDir = path.join(addonsDir, folder);
 
-		const names = listFiles(contentDir);
+		const names = list_content(contentDir);
 
 		const files = [];
 		for (const name of names) {

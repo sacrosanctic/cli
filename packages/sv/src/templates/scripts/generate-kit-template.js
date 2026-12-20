@@ -4,7 +4,7 @@ import path from 'node:path';
 import { format } from 'oxfmt';
 import oxfmtConfig from '../../../../../oxfmt.config.ts';
 import { mkdirp } from '../../core/fs.ts';
-import { listFiles } from './build-bundle.ts';
+import { list_content } from './build-bundle.ts';
 
 /** @import { File, LanguageType } from '../index.ts' */
 /** @import { PackageJSON } from '../../core/common.ts' */
@@ -113,7 +113,7 @@ export async function generate_kit_template(dist) {
 			none: []
 		};
 
-		for (const name of listFiles(cwd)) {
+		for (const name of list_content(cwd)) {
 			if (name === '.meta.json') continue;
 
 			if (name === 'package.json') {
