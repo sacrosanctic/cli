@@ -236,6 +236,9 @@ importers:
       svelte:
         specifier: ^5.59.2
         version: 5.59.2(@typescript-eslint/types@8.75.0)
+      tidyrs:
+        specifier: ^2.2.1
+        version: 2.2.1
       tsdown:
         specifier: ^0.23.7
         version: 0.23.7(typescript@6.0.3)(unrun@0.2.39)
@@ -2100,6 +2103,53 @@ packages:
   through@2.3.8:
     resolution: {integrity: sha512-w89qg7PI8wAdvX60bMDP+bFoD5Dvhm9oLheFp5O4a2QF0cSBGsBX4qZmadPMvVqlLJBBci+WqGGOAPvcDeNSVg==}
 
+  tidyrs-darwin-arm64@2.2.1:
+    resolution: {integrity: sha512-Xliz+0qEOZBjCZW00UgRlLKcCH1kNkAbLMm2JURtGLxMOwpk2Cd3+RR/lUkYrBAFKiHSP9ErmBcr24eNw02IMQ==}
+    cpu: [arm64]
+    os: [darwin]
+
+  tidyrs-darwin-x64@2.2.1:
+    resolution: {integrity: sha512-bAwGbg8EGoKyte7b6y2nQ9ORGac3KngKCNUD70ZkUFhlfcjfEsCSQCd62BGC65J0CgAoiE80e5qUvC+N6PeHCg==}
+    cpu: [x64]
+    os: [darwin]
+
+  tidyrs-linux-arm64-gnu@2.2.1:
+    resolution: {integrity: sha512-xoI8/MeJyFKC+zUqM1w6FeK7cx41cW5rIFoviPzo15jHAH4TkFmS/YMkQn4C+1P3WBYf3HWxJwaGfaLSoIxKWA==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  tidyrs-linux-arm64-musl@2.2.1:
+    resolution: {integrity: sha512-M0mVy2m/cywIxqXDfhOjeZuVE7OzKF3gV82eBI5Z695Mri710DRCyo/PUWX8TuCiZeiPDeqNNLinVdhsXDscXQ==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  tidyrs-linux-x64-gnu@2.2.1:
+    resolution: {integrity: sha512-xvBgQdTltBmLLwQ+Yg8/FinFEmOHdZLPzb/enPYEzJk0cM0T/A0B+NFDZ7BwsCWXZUjVwYl79W6i7gBAvwnQoQ==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  tidyrs-linux-x64-musl@2.2.1:
+    resolution: {integrity: sha512-CfFULC7ptoFlifn6K5El3cjyKi6WVCgSUOWNJClZLDOL+oFsWUq9qxlEPj6jE/qaDetDdCIxjPUEU2gqDupIfQ==}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  tidyrs-win32-arm64-msvc@2.2.1:
+    resolution: {integrity: sha512-D71KOH1NkUhy2TmcojDErTbeam3qylnR8P2mMX8TcfcbCPBrQ3NP8f4YbXmrc5O/TDyaYS4OH1YtKyK1GJRzHA==}
+    cpu: [arm64]
+    os: [win32]
+
+  tidyrs-win32-x64-msvc@2.2.1:
+    resolution: {integrity: sha512-O0loql5AElYoKpBY1I/jbfBUkPfPdfqY8uwOcv1s4qr6wKIM9zAbuAPyPxHLRFIRLWGTH/ZuraokEn4bM4pg4Q==}
+    cpu: [x64]
+    os: [win32]
+
+  tidyrs@2.2.1:
+    resolution: {integrity: sha512-07czc0p0mxTXniKf1JT5WNnbQINgWzBO0SMUk6cDetJdpAct+4JqbkpyyVsF8OAYTKeqlYqi5ILhW7UlCsUq0g==}
+
   tinybench@6.2.3:
     resolution: {integrity: sha512-Al01C2JIBnO2CXCAPbpAl6sUiOZHeThGtHYNTa51JRw9PyWOCdr+9Ong05R4qg/Sk3+H645E8ov1h2c58ityNw==}
     engines: {node: '>=20.0.0'}
@@ -3791,6 +3841,41 @@ snapshots:
   tapable@2.3.3: {}
 
   through@2.3.8: {}
+
+  tidyrs-darwin-arm64@2.2.1:
+    optional: true
+
+  tidyrs-darwin-x64@2.2.1:
+    optional: true
+
+  tidyrs-linux-arm64-gnu@2.2.1:
+    optional: true
+
+  tidyrs-linux-arm64-musl@2.2.1:
+    optional: true
+
+  tidyrs-linux-x64-gnu@2.2.1:
+    optional: true
+
+  tidyrs-linux-x64-musl@2.2.1:
+    optional: true
+
+  tidyrs-win32-arm64-msvc@2.2.1:
+    optional: true
+
+  tidyrs-win32-x64-msvc@2.2.1:
+    optional: true
+
+  tidyrs@2.2.1:
+    optionalDependencies:
+      tidyrs-darwin-arm64: 2.2.1
+      tidyrs-darwin-x64: 2.2.1
+      tidyrs-linux-arm64-gnu: 2.2.1
+      tidyrs-linux-arm64-musl: 2.2.1
+      tidyrs-linux-x64-gnu: 2.2.1
+      tidyrs-linux-x64-musl: 2.2.1
+      tidyrs-win32-arm64-msvc: 2.2.1
+      tidyrs-win32-x64-msvc: 2.2.1
 
   tinybench@6.2.3: {}
 

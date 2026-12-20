@@ -34,6 +34,7 @@
 		"oxfmt": "^0.78.0",
 		"sv": "workspace:*",
 		"svelte": "^5.59.2",
+		"tidyrs": "^2.2.1",
 		"tsdown": "^0.23.7",
 		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.75.0",
