@@ -204,3 +204,20 @@ Internal terminology, alphabetical.
 - **Template** — the scaffolding `sv create` builds projects from, declared with `defineTemplate` in `packages/sv/src/templates/*.ts` (`minimal`, `demo`, `library`, `addon`, `playground`, `svelte`). Beware: the `addon` _template_ scaffolds a project for developing a community _add-on_ — unrelated names, different things.
 - **Test project** — the vitest projects tests are split into: `cli`, `core`, `create`, `addons`, `sv-utils`, `migrate`. See [Testing](#testing).
 - **Variant** — a project kind × language combination used in tests and scaffolding: `kit-js`, `kit-ts`, `vite-js`, `vite-ts` (defined in `packages/sv/src/testing.ts`).
+
+etc
+
+change json.parse to safeparse
+
+1. copy() lost its content-replacement behavior. The kv parameter and the withReplaceExtensions check (.md/.js/.ts/.json files having $SV-NAME-TODO$ placeholders substituted on copy) are gone — it now just copies files verbatim. This is because package.json stopped being copied and text-replaced at runtime; it now ships as a regular entry of the files.types=<lang>.json manifest. The kv() helper moved out to create/index.ts.
+2. New isBinaryFile(). Classifies template/addon files as asset vs. text using extension allowlists (binary: .png; text: .css, .html, .js, .json, .md, .svelte, .svg, .ts, .txt, .yml; extensionless: .gitignore), with a content-sniffing fallback (NUL-byte check + strict UTF-8 decode) that console.warns when it has to guess. This replaced the ad-hoc regex extension checks scattered in the generator scripts.
+3. saveAsset() simplified. The optional destName parameter was dropped — the destination is always derived from name with the DOT- prefix (so dotfiles survive npm publishing). Gained a JSDoc explaining that trick.
+4. New invalid_json() helper. Builds a readable error message from valibot issues; used by the new templates.ts and create/index.ts when parsing the files.*.json manifests and meta.json.
+5. New listFiles() doc comment noting it returns sorted, /-separated, posix-style paths (the shared walker used by all three generators).
+   Net effect: utils.ts went from "copy + replace helpers used by create/index.ts" to "shared file-manifest toolkit" — copy, walk, binary detection, asset saving, and JSON error formatting — feeding the new manifest-based template pipeline (files.shared.json + validated files.types=*.json).
+
+# is this commit a pure move
+
+git show --name-status -M100% --format= "$(jj log -r xkpoymln --no-graph -T commit_id)" | grep -v '^R100'
+
+git show "$(jj log -r xkpoymln --no-graph -T commit_id)" -M --format=
