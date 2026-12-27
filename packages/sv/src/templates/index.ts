@@ -122,7 +122,7 @@ function strip_svelte_scripts(contents: string): string {
 
 function write_template_files(template: Template, types: LanguageType, name: string, cwd: string) {
 	const dir = path.join(dist_dir, 'templates', template.id);
-	copy(`${dir}/assets`, cwd, (name: string) => name.replace('DOT-', '.'), kv(name));
+	copy(`${dir}/assets`, cwd, (name: string) => name.replace('DOT-', '.'));
 
 	const { source, data } = loadPackageJson(dir);
 	const contents = template.verbatim ? source : package_variant(data, template.id, types);
