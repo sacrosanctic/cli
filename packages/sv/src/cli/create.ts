@@ -366,6 +366,10 @@ export async function createProject(cwd: ProjectPath, options: Options) {
 		answers['enhanced-img'] = {};
 	}
 
+	const { start, stop } = p.spinner();
+
+	start('Writing files to disk...');
+
 	createKit({
 		cwd: projectPath,
 		name: projectName,
@@ -377,7 +381,7 @@ export async function createProject(cwd: ProjectPath, options: Options) {
 		await createProjectFromPlayground(options.fromPlayground, projectPath);
 	}
 
-	p.log.success('Project created');
+	stop('Writing files to disk... done');
 
 	// Resolve the package manager early in case it's used in an add-on.
 	const packageManager =
