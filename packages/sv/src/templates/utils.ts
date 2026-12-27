@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as walk from 'empathic/walk';
+import * as v from 'valibot';
 import { isNodeError } from '../core/common.ts';
 
 /**
@@ -125,4 +126,14 @@ export function saveAsset({
 	mkdirp(path.dirname(dest));
 	fs.copyFileSync(from, dest);
 	return dest;
+}
+
+type NonEmptyArray<T> = [T, ...T[]];
+export function invalid_json(file_path: string, issues: NonEmptyArray<v.GenericIssue>): Error {
+	const error = [
+		`invalid JSON in ${file_path}:`,
+		issues.map((issue) => (issue.path ? `${v.getDotPath(issue)}: ${issue.message}` : issue.message))
+	].join('\n');
+
+	return new Error(error);
 }

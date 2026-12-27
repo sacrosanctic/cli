@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import path from 'node:path';
 import { loadPackageJson, parse, sanitizeName } from '@sveltejs/sv-utils';
-import { sort_record, filePaths, type PackageJSON } from '../core/common.ts';
+import * as v from 'valibot';
+import { sort_record, filePaths, ManifestEntry, type PackageJSON } from '../core/common.ts';
 import { prepareSvApi } from '../core/engine.ts';
 import {
 	defineTemplate,
@@ -17,7 +18,7 @@ import library from './library.ts';
 import minimal from './minimal.ts';
 import playground from './playground.ts';
 import { publicTemplateTypes, type File, type LanguageType, type TemplateType } from './types.ts';
-import { mkdirp, copy, dist_dir, replace } from './utils.ts';
+import { mkdirp, copy, dist_dir, replace, invalid_json } from './utils.ts';
 
 export type { LanguageType } from './types.ts';
 export type { TemplateType };
@@ -133,7 +134,12 @@ function write_template_files(template: Template, types: LanguageType, name: str
 	const legacy = `${dir}/files.types=${types}.json`;
 	const single = `${dir}/files.json`;
 	const manifest = fs.existsSync(single) ? single : legacy;
-	const files = JSON.parse(fs.readFileSync(manifest, 'utf-8')) as File[];
+	const result = v.safeParse(
+		v.pipe(v.string(), v.parseJson(), v.array(ManifestEntry)),
+		fs.readFileSync(manifest, 'utf-8')
+	);
+	if (!result.success) throw invalid_json(manifest, result.issues);
+	const files = result.output as File[];
 
 	const processed = manifest === single ? parse_template_files(files, types) : files;
 

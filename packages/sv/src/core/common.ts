@@ -28,6 +28,9 @@ export const PackageJSON = v.looseObject({
 });
 export type PackageJSON = v.InferOutput<typeof PackageJSON>;
 
+export const ManifestEntry = v.object({ name: v.string(), contents: v.string() });
+export type ManifestEntry = v.InferOutput<typeof ManifestEntry>;
+
 /** Returns a copy of `obj` with keys sorted alphabetically */
 export function sort_record<T>(obj: Record<string, T>): Record<string, T> {
 	return Object.fromEntries(
