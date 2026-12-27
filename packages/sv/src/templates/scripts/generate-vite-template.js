@@ -37,7 +37,9 @@ export function generate_vite_template(dist) {
 		const files = fs
 			.readdirSync(srcDir, { recursive: true, withFileTypes: true })
 			.filter((entry) => entry.isFile())
-			.map(({ parentPath, name }) => path.join(path.relative(srcDir, parentPath), name))
+			.map(({ parentPath, name }) =>
+				path.posix.join(path.relative(srcDir, parentPath).replaceAll(path.sep, '/'), name)
+			)
 			.sort();
 
 		for (const name of files) {
