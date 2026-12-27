@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import path from 'node:path';
+import { parse, svelte, type AstTypes } from '@sveltejs/sv-utils';
 import * as find from 'empathic/find';
 import { expect, test } from 'vitest';
 import { create, applyTemplate } from '../index.ts';
@@ -26,7 +27,8 @@ test.for([
 	{ input: 'https://google.com', valid: false },
 	{ input: 'https://google.com/playground/123', valid: false },
 	{ input: 'https://svelte.dev/docs/cli', valid: false },
-	{ input: 'https://svelte.dev/playground/hello-world?version=pr-16711', valid: true }
+	{ input: 'https://svelte.dev/playground/hello-world?version=pr-16711', valid: true },
+	{ input: `https://svelte.dev/playground/hello-world?x='"</script>`, valid: true }
 ])('validate playground url $input', (data) => {
 	const isValid = validatePlaygroundUrl(data.input);
 
@@ -185,7 +187,7 @@ test('download and convert playground e2e (svelte async)', async () => {
 		cwd: directory,
 		types: 'typescript',
 		args: {
-			url: 'https://svelte.dev/playground/770bbef086034b9f8e337bab57efe8d8?version=5.38.7',
+			url: `https://svelte.dev/playground/770bbef086034b9f8e337bab57efe8d8?version=5.38.7&x='"</script>`,
 			installDependencies: true
 		}
 	});
@@ -200,6 +202,19 @@ test('download and convert playground e2e (svelte async)', async () => {
 	expect(playgroundLayoutContent).toContain('localStorage.getItem');
 	expect(playgroundLayoutContent).toContain('sv:theme');
 	expect(playgroundLayoutContent).toContain('770bbef086034b9f8e337bab57efe8d8');
+	const templateLayout = fs.readFileSync(
+		path.resolve(
+			ROOT,
+			'packages',
+			'sv',
+			'src',
+			'templates',
+			'playground',
+			'PlaygroundLayout.svelte'
+		),
+		'utf-8'
+	);
+	expect(playgroundLayoutContent.match(/<\/script/g)).toEqual(templateLayout.match(/<\/script/g));
 	// parse & print issue
 	expect(playgroundLayoutContent).not.toContain('"{()"');
 	expect(playgroundLayoutContent).not.toContain('&gt;');

@@ -172,6 +172,9 @@ export default defineTemplate({
 				JSON.parse(fs.readFileSync(manifest, 'utf-8')) as Array<{ name: string; contents: string }>
 			).find((file) => file.name === 'PlaygroundLayout.svelte')!.contents;
 
+			const safe_string = (value: string): string =>
+				JSON.stringify(value).replaceAll('<', '\\u003c');
+
 			const { ast, generateCode } = parse.svelte(layout);
 			// change title and url placeholders
 			svelte.ensureScript(ast);
@@ -180,10 +183,10 @@ export default defineTemplate({
 				Literal(node) {
 					if (node.value === '$sv-title-$sv') {
 						node.value = playground.name;
-						node.raw = undefined;
+						node.raw = safe_string(playground.name);
 					} else if (node.value === '$sv-url-$sv') {
 						node.value = url;
-						node.raw = undefined;
+						node.raw = safe_string(url);
 					}
 				}
 			});
