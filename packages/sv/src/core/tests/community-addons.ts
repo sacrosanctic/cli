@@ -12,10 +12,9 @@ vi.mock('@sveltejs/sv-utils', async (importOriginal) => {
 });
 
 vi.mock('@clack/prompts', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('@clack/prompts')>();
-	return { ...actual, autocompleteMultiselect: vi.fn(), isCancel: vi.fn(actual.isCancel) };
+	const { mockClackPrompts } = await import('../testing.ts');
+	return mockClackPrompts(importOriginal, (actual) => ({ isCancel: vi.fn(actual.isCancel) }));
 });
-
 vi.mock('../npm-registry.ts', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('../npm-registry.ts')>();
 	return { ...actual, getBlocklist: vi.fn() };

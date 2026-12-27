@@ -20,23 +20,8 @@ import { getNextSteps, promptAddonQuestions, resolvePreferredOptions } from '../
 
 // ESM namespace exports can't be spied on
 vi.mock('@clack/prompts', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('@clack/prompts')>();
-	return {
-		...actual,
-		select: vi.fn(),
-		multiselect: vi.fn(),
-		autocompleteMultiselect: vi.fn(),
-		spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn() })),
-		log: {
-			...actual.log,
-			message: vi.fn(),
-			info: vi.fn(),
-			success: vi.fn(),
-			step: vi.fn(),
-			warn: vi.fn(),
-			error: vi.fn()
-		}
-	};
+	const { mockClackPrompts } = await import('../../core/testing.ts');
+	return mockClackPrompts(importOriginal);
 });
 
 const select = vi.mocked(p.select);

@@ -5,19 +5,8 @@ import { prepareSvApi } from '../../core/engine.ts';
 import { createWorkspace } from '../../core/workspace.ts';
 
 vi.mock('@clack/prompts', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('@clack/prompts')>();
-	return {
-		...actual,
-		log: {
-			...actual.log,
-			message: vi.fn(),
-			info: vi.fn(),
-			success: vi.fn(),
-			step: vi.fn(),
-			warn: vi.fn(),
-			error: vi.fn()
-		}
-	};
+	const { mockClackPrompts } = await import('../../core/testing.ts');
+	return mockClackPrompts(importOriginal);
 });
 
 const baseDir = import.meta.dirname;
