@@ -106,19 +106,22 @@ export function isBinaryFile(file_path: string): boolean {
 	return !text;
 }
 
-/** `DOT-` prefix so dotfiles survive publishing; renamed back at runtime by `fetchAssets()`. */
+/**
+ * Save a single asset file verbatim into an `assets` output dir, prefixing
+ * leading-dot names with `DOT-` so dotfiles survive publishing. Runtime
+ * renames them back via `fetchAssets()`. Shared by template and addon builds so all
+ * three emit assets with the same logic.
+ */
 export function saveAsset({
 	from,
 	assetsDir,
-	name,
-	destName
+	name
 }: {
 	from: string;
 	assetsDir: string;
 	name: string;
-	destName?: string;
 }): string {
-	const dest = path.join(assetsDir, (destName ?? name).replace(/^\./, 'DOT-'));
+	const dest = path.join(assetsDir, name.replace(/^\./, 'DOT-'));
 	mkdirp(path.dirname(dest));
 	fs.copyFileSync(from, dest);
 	return dest;
