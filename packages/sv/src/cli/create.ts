@@ -1,8 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import * as p from '@clack/prompts';
-import { color, loadPackageJson, resolveCommandArray } from '@sveltejs/sv-utils';
+import { color, resolveCommandArray } from '@sveltejs/sv-utils';
 import { Command, Option } from 'commander';
 import * as v from 'valibot';
 import { getAddonDetails } from '../addons/index.ts';
@@ -41,7 +42,6 @@ import {
 	setupPlaygroundProject,
 	validatePlaygroundUrl
 } from '../create/playground.ts';
-import { dist_dir } from '../create/utils.ts';
 import {
 	addonArgsHandler,
 	classifyAddons,
@@ -323,11 +323,32 @@ export async function createProject(cwd: ProjectPath, options: Options) {
 	let addonsOptionsMap: Record<string, string[] | undefined> = {};
 	let promptSetupResults: Record<string, SetupResult> | undefined;
 
-	const workspace = await createVirtualWorkspace({
-		cwd: projectPath,
+	// Scaffold into a hidden sibling directory of the project path: every step
+	// that can still be cancelled or fail — playground download, add-on prompts,
+	// add-on runs — happens against the staged project, and the target location
+	// is only touched once everything has succeeded.
+	const staging = createStagingDirectory(projectPath);
+	const discardOnExit = () => fs.rmSync(staging, { recursive: true, force: true });
+	process.on('exit', discardOnExit);
+
+	const { start, stop } = p.spinner();
+
+	start('Writing files to disk...');
+
+	createKit({
+		cwd: staging,
+		name: projectName,
 		template,
-		type: language
+		types: language
 	});
+
+	if (options.fromPlayground) {
+		await createProjectFromPlayground(options.fromPlayground, staging);
+	}
+
+	stop('Writing files to disk... done');
+
+	const workspace = await createWorkspace({ cwd: staging });
 
 	if (template !== 'addon' && (options.addOns || options.add.length > 0)) {
 		const addonInputs = options.add.reduce(addonArgsHandler, []);
@@ -366,33 +387,15 @@ export async function createProject(cwd: ProjectPath, options: Options) {
 		answers['enhanced-img'] = {};
 	}
 
-	const { start, stop } = p.spinner();
-
-	start('Writing files to disk...');
-
-	createKit({
-		cwd: projectPath,
-		name: projectName,
-		template,
-		types: language
-	});
-
-	if (options.fromPlayground) {
-		await createProjectFromPlayground(options.fromPlayground, projectPath);
-	}
-
-	stop('Writing files to disk... done');
-
 	// Resolve the package manager early in case it's used in an add-on.
 	const packageManager =
-		options.packageManager ??
-		(options.install ? await packageManagerPrompt(projectPath) : undefined);
+		options.packageManager ?? (options.install ? await packageManagerPrompt(staging) : undefined);
 
 	if (packageManager) {
 		workspace.packageManager = packageManager;
 
 		if (template === 'library') {
-			common.updateLibraryBuild(projectPath, packageManager);
+			common.updateLibraryBuild(staging, packageManager);
 		}
 	}
 
@@ -409,7 +412,7 @@ export async function createProject(cwd: ProjectPath, options: Options) {
 		} = await runAddonsApply({
 			answers,
 			options: {
-				cwd: projectPath,
+				cwd: staging,
 				// in the create command, we don't want to install dependencies, we want to do it after the project is created
 				install: false,
 				gitCheck: false,
@@ -426,6 +429,12 @@ export async function createProject(cwd: ProjectPath, options: Options) {
 		addonSetupResults = setupResults;
 		finalWorkspace = addonFinalWorkspace;
 	}
+
+	// every cancellable step has succeeded: move the staged project into place
+	promoteStagingDirectory(staging, projectPath);
+	process.off('exit', discardOnExit);
+
+	p.log.success('Project created');
 
 	// Build args for next time based on non-default options
 	const argsFormatted: string[] = [];
@@ -499,53 +508,35 @@ async function confirmExternalDependencies(dependencies: string[]): Promise<bool
 	return installDeps;
 }
 
-interface CreateVirtualWorkspaceOptions {
-	cwd: string;
-	template: TemplateType;
-	type: LanguageType;
+/**
+ * Scaffolding happens in a hidden sibling directory of the project path, so a
+ * cancelled or failed run leaves the target location untouched: the staged
+ * project is only moved into place once every step has succeeded. A sibling
+ * keeps the enclosing workspace (lockfiles, catalogs) discoverable via
+ * `walk.up`, and keeps the later move on the same volume.
+ */
+function createStagingDirectory(projectPath: string): string {
+	const parent = path.dirname(path.resolve(projectPath));
+	const staging = path.join(parent, `.sv-create-${randomUUID().slice(0, 8)}`);
+	fs.mkdirSync(staging, { recursive: true });
+	return staging;
 }
 
-export async function createVirtualWorkspace({
-	cwd,
-	template,
-	type
-}: CreateVirtualWorkspaceOptions): Promise<Workspace> {
-	const override: {
-		isKit?: boolean;
-		directory?: Workspace['directory'];
-		dependencies: Record<string, string>;
-	} = { dependencies: {} };
+function promoteStagingDirectory(staging: string, projectPath: string): void {
+	const target = path.resolve(projectPath);
 
-	// These are our default project structure so we know that it's a kit project
-	if (template === 'minimal' || template === 'demo' || template === 'library') {
-		override.isKit = true;
-		override.directory = {
-			src: 'src',
-			lib: 'src/lib',
-			kitRoutes: 'src/routes'
-		};
+	if (!fs.existsSync(target)) {
+		try {
+			fs.renameSync(staging, target);
+			return;
+		} catch (error) {
+			// a rename is not always possible (e.g. cross-device) — fall through to a copy
+			if ((error as NodeJS.ErrnoException).code !== 'EXDEV') throw error;
+		}
 	}
 
-	// Let's read the package.json of the template we will use and add the dependencies to the override
-	const templatePackageJsonPath = path.join(dist_dir, 'templates', template);
-	const { data: packageJson } = loadPackageJson(templatePackageJsonPath);
-	override.dependencies = {
-		...packageJson.devDependencies,
-		...packageJson.dependencies,
-		...override.dependencies
-	};
-
-	const tentativeWorkspace = await createWorkspace({ cwd, override });
-
-	const virtualWorkspace: Workspace = {
-		...tentativeWorkspace,
-		language: type === 'typescript' ? 'ts' : 'js',
-		file: {
-			...tentativeWorkspace.file,
-			viteConfig:
-				type === 'typescript' ? common.filePaths.viteConfigTS : common.filePaths.viteConfig
-		}
-	};
-
-	return virtualWorkspace;
+	// the target already exists (the user accepted a non-empty directory):
+	// merge the staged files into it, keeping pre-existing content untouched
+	fs.cpSync(staging, target, { recursive: true });
+	fs.rmSync(staging, { recursive: true, force: true });
 }
