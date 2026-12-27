@@ -26,11 +26,25 @@ export async function formatFiles(options: { cwd: string }): Promise<void> {
 	start(`Running ${packageManager} run ${script.name}`);
 	const { error } = await run(cmd.command, cmd.args, script.dir);
 	if (error !== undefined) {
-		stop('Failed to format files');
-		p.log.error(error);
+		if (!fs.existsSync(path.join(script.dir, 'node_modules')) || isCommandNotFound(error)) {
+			// the formatter binary is unavailable because dependencies aren't
+			// installed yet - an expected situation, not a failure
+			stop('Formatting skipped');
+			p.log.warn(
+				`Dependencies aren't installed yet, so formatting was skipped.\nTo format later, run ${color.command([cmd.command, ...cmd.args].join(' '))}`
+			);
+		} else {
+			stop('Failed to format files');
+			p.log.error(error);
+		}
 		return;
 	}
 	stop('Successfully formatted files');
+}
+
+/** e.g. `'prettier' is not recognized` (Windows), `command not found` (Unix), `Cannot find module` (Node) */
+function isCommandNotFound(message: string): boolean {
+	return /not recognized|command not found|cannot find module/i.test(message);
 }
 
 /** Nearest dir from `cwd` up to the workspace root with a `format` or `fmt` package.json script. */
