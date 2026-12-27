@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { templates } from '../index.ts';
-import { mkdirp } from '../utils.ts';
+import { mkdirp, saveAsset } from '../utils.ts';
 
 /** @import { File } from '../types.ts' */
 
@@ -81,10 +81,19 @@ export function generate_kit_template(dist) {
 				continue;
 			}
 
-			// everything else (dotfiles, images, ...) is shipped as an asset
-			const dest = path.join(assets, name.replace(/^\./, 'DOT-'));
-			mkdirp(path.dirname(dest));
-			fs.copyFileSync(src, dest);
+			// text files are embedded verbatim in `files.json` (copied out
+			// as UTF-8 at runtime); only binaries go to the assets folder.
+			// `.gitignore` and `.npmrc` must be embedded too, as npm strips
+			// dotfiles like these when publishing.
+			if (
+				name === '.gitignore' ||
+				name === '.npmrc' ||
+				/\.(js|cjs|mjs|json|md|html|css|txt)$/.test(name)
+			) {
+				manifest.push({ name, contents: fs.readFileSync(src, 'utf8') });
+			} else {
+				saveAsset({ from: src, assetsDir: assets, name });
+			}
 		}
 
 		fs.writeFileSync(path.join(dir, 'files.json'), JSON.stringify(manifest, null, '\t'));

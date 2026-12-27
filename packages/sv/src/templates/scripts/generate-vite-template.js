@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mkdirp } from '../utils.ts';
+import { mkdirp, saveAsset, isBinaryFile } from '../utils.ts';
 
 /** @import { LanguageType } from '../types.ts' */
 /** @import { File } from '../types.ts' */
@@ -51,17 +51,20 @@ export function generate_vite_template(dist) {
 
 			// Handle _gitignore -> .gitignore rename (asset file)
 			if (name === '_gitignore' && lang === 'none') {
-				const dest = path.join(assets, 'DOT-gitignore');
-				fs.copyFileSync(srcPath, dest);
+				saveAsset({ from: srcPath, assetsDir: assets, name: '.gitignore' });
 				continue;
 			}
 			if (name === '_gitignore') continue;
 
 			// Binary/asset files go to assets folder (only process once for 'none' variant)
 			if (lang === 'none' && !/\.(js|ts|svelte|json|html|css|md)$/i.test(name)) {
-				const dest = path.join(assets, name.replace(/^\./, 'DOT-'));
-				mkdirp(path.dirname(dest));
-				fs.copyFileSync(srcPath, dest);
+				if (isBinaryFile(srcPath)) {
+					saveAsset({ from: srcPath, assetsDir: assets, name });
+				} else {
+					// create-vite ships text files this template doesn't
+					// transform (e.g. svg) — embed them verbatim instead
+					types[lang].push({ name, contents });
+				}
 				continue;
 			}
 
