@@ -58,13 +58,14 @@ export function generate_vite_template(dist) {
 			}
 			if (name === '_gitignore') continue;
 
-			// Binary/asset files go to assets folder (only process once for 'none' variant)
-			if (lang === 'none' && !/\.(js|ts|svelte|json|html|css|md)$/i.test(name)) {
+			// Binary/asset files go to assets folder (shared across variants,
+			// so only processed once, for the 'none' variant); text files
+			// create-vite ships that this template doesn't transform
+			// (e.g. svg) are embedded verbatim per variant instead
+			if (!/\.(js|ts|svelte|json|html|css|md)$/i.test(name)) {
 				if (isBinaryFile(srcPath)) {
-					saveAsset({ from: srcPath, assetsDir: assets, name });
+					if (lang === 'none') saveAsset({ from: srcPath, assetsDir: assets, name });
 				} else {
-					// create-vite ships text files this template doesn't
-					// transform (e.g. svg) — embed them verbatim instead
 					types[lang].push({ name, contents });
 				}
 				continue;
