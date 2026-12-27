@@ -39,14 +39,6 @@ export function replace(contents: string, kv: Record<string, string>): string {
 	return contents;
 }
 
-export function kv(name: string): Record<string, string> {
-	const protocolName = name.startsWith('@') ? name.split('/')[0] : name;
-	return {
-		'$SV-PROTOCOL-NAME-TODO$': protocolName,
-		'$SV-NAME-TODO$': name
-	};
-}
-
 // files that have kv's in the contents that we replace
 const withReplaceExtensions = ['.md', '.js', '.ts', '.json'];
 

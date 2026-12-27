@@ -17,7 +17,7 @@ import library from './library.ts';
 import minimal from './minimal.ts';
 import playground from './playground.ts';
 import { publicTemplateTypes, type File, type LanguageType, type TemplateType } from './types.ts';
-import { mkdirp, copy, dist_dir, replace, kv } from './utils.ts';
+import { mkdirp, copy, dist_dir, replace } from './utils.ts';
 
 export type { LanguageType } from './types.ts';
 export type { TemplateType };
@@ -243,4 +243,12 @@ function strip_jsdoc(content: string): string {
 				return `/**${description.replace(/\* $/, '')}*/${whitespace}`;
 			}
 		);
+}
+
+function kv(name: string): Record<string, string> {
+	const protocolName = name.startsWith('@') ? name.split('/')[0] : name;
+	return {
+		'$SV-PROTOCOL-NAME-TODO$': protocolName,
+		'$SV-NAME-TODO$': name
+	};
 }
