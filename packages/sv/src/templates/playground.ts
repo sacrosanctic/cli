@@ -161,7 +161,7 @@ export default defineTemplate({
 		// `installDependencies` lets callers (CLI args, tests) skip the interactive confirm
 		let installDependencies = args.installDependencies as boolean | undefined;
 		if (installDependencies === undefined) {
-			installDependencies = await confirmExternalDependencies(Array.from(dependencies.keys()));
+			installDependencies = await confirmExternalDependencies(Array.from(dependencies.entries()));
 		}
 		if (installDependencies) {
 			for (const [pkg, version] of dependencies) {
@@ -267,10 +267,18 @@ export default defineTemplate({
 	}
 });
 
-async function confirmExternalDependencies(dependencies: string[]): Promise<boolean> {
+async function confirmExternalDependencies(
+	dependencies: Array<[string, string]>
+): Promise<boolean> {
 	if (dependencies.length === 0) return false;
 
-	const dependencyList = dependencies.map(color.warning).join(', ');
+	const dependencyList = dependencies
+		.map(([pkg, version]) => {
+			// flag suspicious looking versions (`github:`, tarball urls, `file:`, `workspace:`...)
+			const color_version = /[/:]/.test(version) ? color.error : color.dim;
+			return `${color.warning(pkg)}${color_version(`@${version}`)}`;
+		})
+		.join(', ');
 	p.log.warn(
 		`The following external dependencies were found in the playground:\n\n${dependencyList}`
 	);
