@@ -66,7 +66,8 @@ const svDeps = {
 		'stream-combiner',
 		'through',
 		'tinyexec',
-		'valibot'
+		'valibot',
+		'verkit'
 	]
 };
 

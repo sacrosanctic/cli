@@ -7,6 +7,7 @@ import { create, applyTemplate } from '../index.ts';
 import playground, {
 	detectPlaygroundDependencies,
 	downloadPlaygroundData,
+	isValidSvelteVersion,
 	parsePlaygroundUrl,
 	validatePlaygroundUrl
 } from '../playground.ts';
@@ -70,6 +71,36 @@ test.for([
 	expect(playgroundId).toBe(data.expected.playgroundId);
 	expect(hash).toBe(data.expected.hash);
 	expect(svelteVersion).toBe(data.expected.version);
+});
+
+test.for([
+	// concrete semver versions
+	{ input: '5.38.7', valid: true },
+	{ input: '5.0.5', valid: true },
+	{ input: 'v5.0.5', valid: true },
+	{ input: '5.0.0-next.1', valid: true },
+	{ input: 'v5.0.0-next.1', valid: true },
+	// pkg.pr.new shorthands
+	{ input: 'pr-16711', valid: true },
+	{ input: 'commit-abc123def', valid: true },
+	{ input: 'branch-main', valid: true },
+	{ input: 'branch-feature/x.y', valid: true },
+	// everything else must be rejected: package managers accept specs like
+	// `github:user/repo` or tarball urls, which would be installed (and their
+	// install scripts executed) when the scaffolded project's dependencies install
+	{ input: 'latest', valid: false },
+	{ input: '*', valid: false },
+	{ input: 'workspace:*', valid: false },
+	{ input: '5.38', valid: false },
+	{ input: '5', valid: false },
+	{ input: '', valid: false },
+	{ input: 'github:evil/repo', valid: false },
+	{ input: 'https://evil.example/x.tgz', valid: false },
+	{ input: 'file:../pwn', valid: false },
+	{ input: 'git+https://evil.example/repo.git', valid: false },
+	{ input: 'pr-16711?next=evil', valid: false }
+])('svelte version from playground url $input', (data) => {
+	expect(isValidSvelteVersion(data.input)).toBe(data.valid);
 });
 
 test.for([
@@ -259,4 +290,37 @@ test('download and convert playground e2e (pre svelte async)', async () => {
 	const viteConfigPath = path.join(directory, 'vite.config.ts');
 	const viteConfigContent = fs.readFileSync(viteConfigPath, 'utf-8');
 	expect(viteConfigContent).not.toContain('experimental: { async: true }');
+});
+
+test('download and convert playground e2e (invalid svelte version ignored)', async () => {
+	const directory = path.join(TEST_DIR, 'playground-e2e-invalid-svelte-version');
+	fs.rmSync(directory, { recursive: true, force: true });
+
+	create({
+		cwd: directory,
+		name: 'playground-e2e-invalid-svelte-version',
+		template: 'minimal',
+		types: 'typescript'
+	});
+
+	await applyTemplate({
+		template: playground,
+		cwd: directory,
+		types: 'typescript',
+		args: {
+			// package managers accept specs like `github:user/repo` or tarball urls,
+			// so an attacker-controlled `?version=` must never reach `package.json`
+			url: 'https://svelte.dev/playground/770bbef086034b9f8e337bab57efe8d8?version=github:evil/repo',
+			installDependencies: true
+		}
+	});
+
+	const packageJsonPath = path.join(directory, 'package.json');
+	const packageJsonContent = fs.readFileSync(packageJsonPath, 'utf-8');
+	expect(packageJsonContent).not.toContain('github:evil/repo');
+
+	const viteConfigPath = path.join(directory, 'vite.config.ts');
+	const viteConfigContent = fs.readFileSync(viteConfigPath, 'utf-8');
+	// the invalid version is ignored entirely, so the async experiment stays enabled
+	expect(viteConfigContent).toContain('experimental: { async: true }');
 });

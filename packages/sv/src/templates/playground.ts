@@ -13,6 +13,7 @@ import {
 	type AstTypes,
 	Walker
 } from '@sveltejs/sv-utils';
+import { isValid } from 'verkit';
 import { assertPrompt } from '../core/common.ts';
 import { parseImportPath } from '../core/npm-registry.ts';
 import { defineTemplate } from '../core/templates.ts';
@@ -93,6 +94,19 @@ async function decodeAndDecompressText(input: string) {
 	}
 	const stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
 	return new Response(stream).text();
+}
+
+/**
+ * Validates the `?version=` value from a playground url before it is written to
+ * `package.json`. Package managers accept spec strings like `github:user/repo`,
+ * `https://…/pkg.tgz` or `file:…`, so an attacker-controlled version could
+ * otherwise be installed (and its install scripts executed) when the scaffolded
+ * project's dependencies are installed. Only concrete semver versions and
+ * `pkg.pr.new` shorthands are accepted; anything else is ignored.
+ */
+export function isValidSvelteVersion(version: string): boolean {
+	const pkgPrNew = /^(?:pr|commit|branch)-[0-9A-Za-z._/-]+$/;
+	return isValid(version) || pkgPrNew.test(version);
 }
 
 /**
@@ -227,19 +241,25 @@ export default defineTemplate({
 		// we want to change the svelte version, even if the user decided
 		// to not install external dependencies
 		if (playground.svelteVersion) {
-			// from https://github.com/sveltejs/svelte.dev/blob/ba7ad256f786aa5bc67eac3a58608f3f50b59e91/packages/repl/src/lib/workers/npm.ts#L14
-			const pkgPrNewRegex = /^(pr|commit|branch)-(.+)/;
-			const match = pkgPrNewRegex.exec(playground.svelteVersion);
-			const version = match
-				? `https://pkg.pr.new/svelte@${match[2]}`
-				: `${playground.svelteVersion}`;
+			if (!isValidSvelteVersion(playground.svelteVersion)) {
+				p.log.warn(
+					`The playground's svelte version "${playground.svelteVersion}" is not a valid version and will be ignored.`
+				);
+			} else {
+				// from https://github.com/sveltejs/svelte.dev/blob/ba7ad256f786aa5bc67eac3a58608f3f50b59e91/packages/repl/src/lib/workers/npm.ts#L14
+				const pkgPrNewRegex = /^(pr|commit|branch)-(.+)/;
+				const match = pkgPrNewRegex.exec(playground.svelteVersion);
+				const version = match
+					? `https://pkg.pr.new/svelte@${match[2]}`
+					: `${playground.svelteVersion}`;
 
-			sv.devDependency('svelte', version);
+				sv.devDependency('svelte', version);
 
-			// if the version is a "pkg.pr.new" version, we don't need to check for support, we will use the fallback
-			if (!version.includes('pkg.pr.new')) {
-				const unsupported = isVersionUnsupportedBelow(version, '5.36');
-				if (unsupported) experimentalAsyncNeeded = false;
+				// if the version is a "pkg.pr.new" version, we don't need to check for support, we will use the fallback
+				if (!version.includes('pkg.pr.new')) {
+					const unsupported = isVersionUnsupportedBelow(version, '5.36');
+					if (unsupported) experimentalAsyncNeeded = false;
+				}
 			}
 		}
 
