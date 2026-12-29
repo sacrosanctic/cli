@@ -37,22 +37,22 @@ export function validatePlaygroundUrl(link: string): boolean {
 type PlaygroundURL = {
 	playgroundId?: string;
 	hash?: string;
-	svelteVersion?: string;
+	svelteVersion?: ResolvedSvelteVersion;
 };
 
 export function parsePlaygroundUrl(link: string): PlaygroundURL {
 	const url = new URL(link);
 	const [, playgroundId] = url.pathname.match(/\/playground\/([^/]+)/) || [];
 	const hash = url.hash !== '' ? url.hash.slice(1) : undefined;
-	const svelteVersion = url.searchParams.get('version') || undefined;
+	const version = url.searchParams.get('version') || undefined;
 
-	return { playgroundId, hash, svelteVersion };
+	return { playgroundId, hash, svelteVersion: version ? resolveSvelteVersion(version) : undefined };
 }
 
 type PlaygroundData = {
 	name: string;
 	files: Array<{ name: string; content: string }>;
-	svelteVersion?: string;
+	svelteVersion?: ResolvedSvelteVersion;
 };
 
 export async function downloadPlaygroundData({
@@ -97,19 +97,6 @@ async function decodeAndDecompressText(input: string) {
 }
 
 /**
- * Validates the `?version=` value from a playground url before it is written to
- * `package.json`. Package managers accept spec strings like `github:user/repo`,
- * `https://…/pkg.tgz` or `file:…`, so an attacker-controlled version could
- * otherwise be installed (and its install scripts executed) when the scaffolded
- * project's dependencies are installed. Only concrete semver versions and
- * `pkg.pr.new` shorthands are accepted; anything else is ignored.
- */
-export function isValidSvelteVersion(version: string): boolean {
-	const pkgPrNew = /^(?:pr|commit|branch)-[0-9A-Za-z._/-]+$/;
-	return isValid(version) || pkgPrNew.test(version);
-}
-
-/**
  * Flags specs that don't come from the npm registry (`github:`, tarball urls,
  * `file:`, `workspace:`...). That class is exactly what the external-dependency
  * confirm prompt exists to catch, so those specs are rendered differently.
@@ -119,7 +106,11 @@ export function isSuspiciousSpec(spec: string): boolean {
 }
 
 type ResolvedSvelteVersion =
-	| { valid: false }
+	| {
+			valid: false;
+			/** the raw `?version=` value that failed validation, for warning about it */
+			version: string;
+	  }
 	| {
 			valid: true;
 			/** spec to write as `devDependencies.svelte`, e.g. `5.0.5` or `https://pkg.pr.new/svelte@16711` */
@@ -128,15 +119,24 @@ type ResolvedSvelteVersion =
 			experimentalAsync: boolean;
 	  };
 
-export function resolveSvelteVersion(version: string): ResolvedSvelteVersion {
-	if (!isValidSvelteVersion(version)) return { valid: false };
-
+/**
+ * Validates the `?version=` value from a playground url before it is written to
+ * `package.json`. Package managers accept spec strings like `github:user/repo`,
+ * `https://…/pkg.tgz` or `file:…`, so an attacker-controlled version could
+ * otherwise be installed (and its install scripts executed) when the scaffolded
+ * project's dependencies are installed. Only concrete semver versions and
+ * `pkg.pr.new` shorthands are accepted; anything else is ignored.
+ */
+function resolveSvelteVersion(version: string): ResolvedSvelteVersion {
 	// from https://github.com/sveltejs/svelte.dev/blob/ba7ad256f786aa5bc67eac3a58608f3f50b59e91/packages/repl/src/lib/workers/npm.ts#L14
-	const match = /^(?:pr|commit|branch)-(.+)/.exec(version);
+	// the strict character set keeps query strings like `?version=pr-16711?next=evil` out
+	const match = /^(pr|commit|branch)-([0-9A-Za-z._/-]+)$/.exec(version);
 	if (match) {
 		// pkg.pr.new builds aren't real releases — skip the support check and use the fallback
-		return { valid: true, spec: `https://pkg.pr.new/svelte@${match[1]}`, experimentalAsync: true };
+		return { valid: true, spec: `https://pkg.pr.new/svelte@${match[2]}`, experimentalAsync: true };
 	}
+
+	if (!isValid(version)) return { valid: false, version };
 
 	const unsupported = isVersionUnsupportedBelow(version, '5.36');
 	return { valid: true, spec: version, experimentalAsync: !unsupported };
@@ -273,11 +273,11 @@ export default defineTemplate({
 
 		// we want to change the svelte version, even if the user decided
 		// to not install external dependencies
-		if (playground.svelteVersion) {
-			const resolved = resolveSvelteVersion(playground.svelteVersion);
+		const resolved = playground.svelteVersion;
+		if (resolved) {
 			if (!resolved.valid) {
 				p.log.warn(
-					`The playground's svelte version "${playground.svelteVersion}" is not a valid version and will be ignored.`
+					`The playground's svelte version "${resolved.version}" is not a valid version and will be ignored.`
 				);
 			} else {
 				sv.devDependency('svelte', resolved.spec);

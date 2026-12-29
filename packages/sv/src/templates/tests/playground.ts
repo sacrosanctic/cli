@@ -7,7 +7,6 @@ import playground, {
 	detectPlaygroundDependencies,
 	downloadPlaygroundData,
 	isSuspiciousSpec,
-	isValidSvelteVersion,
 	parsePlaygroundUrl,
 	validatePlaygroundUrl
 } from '../playground.ts';
@@ -59,48 +58,81 @@ test.for([
 	},
 	{
 		url: 'https://svelte.dev/playground/hello-world?version=pr-16711',
-		expected: { playgroundId: 'hello-world', hash: undefined, version: 'pr-16711' }
+		expected: {
+			playgroundId: 'hello-world',
+			hash: undefined,
+			version: {
+				valid: true,
+				spec: 'https://pkg.pr.new/svelte@16711',
+				experimentalAsync: true
+			}
+		}
 	},
 	{
 		url: 'https://svelte.dev/playground/hello-world?version=5.38.7',
-		expected: { playgroundId: 'hello-world', hash: undefined, version: '5.38.7' }
+		expected: {
+			playgroundId: 'hello-world',
+			hash: undefined,
+			version: { valid: true, spec: '5.38.7', experimentalAsync: true }
+		}
 	}
 ])('extract parts from playground url $url', (data) => {
 	const { playgroundId, hash, svelteVersion } = parsePlaygroundUrl(data.url);
 
 	expect(playgroundId).toBe(data.expected.playgroundId);
 	expect(hash).toBe(data.expected.hash);
-	expect(svelteVersion).toBe(data.expected.version);
+	expect(svelteVersion).toEqual(data.expected.version);
 });
 
 test.for([
 	// concrete semver versions
-	{ input: '5.38.7', valid: true },
-	{ input: '5.0.5', valid: true },
-	{ input: 'v5.0.5', valid: true },
-	{ input: '5.0.0-next.1', valid: true },
-	{ input: 'v5.0.0-next.1', valid: true },
+	{ input: '5.38.7', spec: '5.38.7', experimentalAsync: true },
+	{ input: '5.0.5', spec: '5.0.5', experimentalAsync: false },
+	{ input: 'v5.0.5', spec: 'v5.0.5', experimentalAsync: false },
+	{ input: '5.0.0-next.1', spec: '5.0.0-next.1', experimentalAsync: false },
+	{ input: 'v5.0.0-next.1', spec: 'v5.0.0-next.1', experimentalAsync: false },
 	// pkg.pr.new shorthands
-	{ input: 'pr-16711', valid: true },
-	{ input: 'commit-abc123def', valid: true },
-	{ input: 'branch-main', valid: true },
-	{ input: 'branch-feature/x.y', valid: true },
+	{ input: 'pr-16711', spec: 'https://pkg.pr.new/svelte@16711', experimentalAsync: true },
+	{
+		input: 'commit-abc123def',
+		spec: 'https://pkg.pr.new/svelte@abc123def',
+		experimentalAsync: true
+	},
+	{ input: 'branch-main', spec: 'https://pkg.pr.new/svelte@main', experimentalAsync: true },
+	{
+		input: 'branch-feature/x.y',
+		spec: 'https://pkg.pr.new/svelte@feature/x.y',
+		experimentalAsync: true
+	},
 	// everything else must be rejected: package managers accept specs like
 	// `github:user/repo` or tarball urls, which would be installed (and their
 	// install scripts executed) when the scaffolded project's dependencies install
-	{ input: 'latest', valid: false },
-	{ input: '*', valid: false },
-	{ input: 'workspace:*', valid: false },
-	{ input: '5.38', valid: false },
-	{ input: '5', valid: false },
-	{ input: '', valid: false },
-	{ input: 'github:evil/repo', valid: false },
-	{ input: 'https://evil.example/x.tgz', valid: false },
-	{ input: 'file:../pwn', valid: false },
-	{ input: 'git+https://evil.example/repo.git', valid: false },
-	{ input: 'pr-16711?next=evil', valid: false }
-])('svelte version from playground url $input', (data) => {
-	expect(isValidSvelteVersion(data.input)).toBe(data.valid);
+	{ input: 'latest' },
+	{ input: '*' },
+	{ input: 'workspace:*' },
+	{ input: '5.38' },
+	{ input: '5' },
+	// an empty `?version=` parses as no version at all, which is also rejected
+	{ input: '' },
+	{ input: 'github:evil/repo' },
+	{ input: 'https://evil.example/x.tgz' },
+	{ input: 'file:../pwn' },
+	{ input: 'git+https://evil.example/repo.git' },
+	{ input: 'pr-16711?next=evil' }
+])('svelte version from playground url ?version=$input', (data) => {
+	const url = `https://svelte.dev/playground/hello-world?version=${data.input}`;
+	const { svelteVersion } = parsePlaygroundUrl(url);
+
+	if (data.spec) {
+		expect(svelteVersion).toEqual({
+			valid: true,
+			spec: data.spec,
+			experimentalAsync: data.experimentalAsync
+		});
+	} else {
+		// invalid and absent versions both end up as "not valid"
+		expect(svelteVersion?.valid ?? false).toBe(false);
+	}
 });
 
 test.for([
