@@ -110,6 +110,39 @@ export function isValidSvelteVersion(version: string): boolean {
 }
 
 /**
+ * Flags specs that don't come from the npm registry (`github:`, tarball urls,
+ * `file:`, `workspace:`...). That class is exactly what the external-dependency
+ * confirm prompt exists to catch, so those specs are rendered differently.
+ */
+export function isSuspiciousSpec(spec: string): boolean {
+	return /[/:]/.test(spec);
+}
+
+type ResolvedSvelteVersion =
+	| { valid: false }
+	| {
+			valid: true;
+			/** spec to write as `devDependencies.svelte`, e.g. `5.0.5` or `https://pkg.pr.new/svelte@16711` */
+			spec: string;
+			/** false for versions below 5.36, which have no `experimental: { async: true }` support */
+			experimentalAsync: boolean;
+	  };
+
+export function resolveSvelteVersion(version: string): ResolvedSvelteVersion {
+	if (!isValidSvelteVersion(version)) return { valid: false };
+
+	// from https://github.com/sveltejs/svelte.dev/blob/ba7ad256f786aa5bc67eac3a58608f3f50b59e91/packages/repl/src/lib/workers/npm.ts#L14
+	const match = /^(?:pr|commit|branch)-(.+)/.exec(version);
+	if (match) {
+		// pkg.pr.new builds aren't real releases — skip the support check and use the fallback
+		return { valid: true, spec: `https://pkg.pr.new/svelte@${match[1]}`, experimentalAsync: true };
+	}
+
+	const unsupported = isVersionUnsupportedBelow(version, '5.36');
+	return { valid: true, spec: version, experimentalAsync: !unsupported };
+}
+
+/**
  * @returns A Map of packages with it's name as the key, and it's version as the value.
  */
 export function detectPlaygroundDependencies(files: PlaygroundData['files']): Map<string, string> {
@@ -241,25 +274,14 @@ export default defineTemplate({
 		// we want to change the svelte version, even if the user decided
 		// to not install external dependencies
 		if (playground.svelteVersion) {
-			if (!isValidSvelteVersion(playground.svelteVersion)) {
+			const resolved = resolveSvelteVersion(playground.svelteVersion);
+			if (!resolved.valid) {
 				p.log.warn(
 					`The playground's svelte version "${playground.svelteVersion}" is not a valid version and will be ignored.`
 				);
 			} else {
-				// from https://github.com/sveltejs/svelte.dev/blob/ba7ad256f786aa5bc67eac3a58608f3f50b59e91/packages/repl/src/lib/workers/npm.ts#L14
-				const pkgPrNewRegex = /^(pr|commit|branch)-(.+)/;
-				const match = pkgPrNewRegex.exec(playground.svelteVersion);
-				const version = match
-					? `https://pkg.pr.new/svelte@${match[2]}`
-					: `${playground.svelteVersion}`;
-
-				sv.devDependency('svelte', version);
-
-				// if the version is a "pkg.pr.new" version, we don't need to check for support, we will use the fallback
-				if (!version.includes('pkg.pr.new')) {
-					const unsupported = isVersionUnsupportedBelow(version, '5.36');
-					if (unsupported) experimentalAsyncNeeded = false;
-				}
+				sv.devDependency('svelte', resolved.spec);
+				if (!resolved.experimentalAsync) experimentalAsyncNeeded = false;
 			}
 		}
 
@@ -274,8 +296,7 @@ async function confirmExternalDependencies(
 
 	const dependencyList = dependencies
 		.map(([pkg, version]) => {
-			// flag suspicious looking versions (`github:`, tarball urls, `file:`, `workspace:`...)
-			const color_version = /[/:]/.test(version) ? color.error : color.dim;
+			const color_version = isSuspiciousSpec(version) ? color.error : color.dim;
 			return `${color.warning(pkg)}${color_version(`@${version}`)}`;
 		})
 		.join(', ');

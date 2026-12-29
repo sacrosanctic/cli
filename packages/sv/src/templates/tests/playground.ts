@@ -1,12 +1,12 @@
 import * as fs from 'node:fs';
 import path from 'node:path';
-import { parse, svelte, type AstTypes } from '@sveltejs/sv-utils';
 import * as find from 'empathic/find';
 import { expect, test } from 'vitest';
 import { create, applyTemplate } from '../index.ts';
 import playground, {
 	detectPlaygroundDependencies,
 	downloadPlaygroundData,
+	isSuspiciousSpec,
 	isValidSvelteVersion,
 	parsePlaygroundUrl,
 	validatePlaygroundUrl
@@ -101,6 +101,24 @@ test.for([
 	{ input: 'pr-16711?next=evil', valid: false }
 ])('svelte version from playground url $input', (data) => {
 	expect(isValidSvelteVersion(data.input)).toBe(data.valid);
+});
+
+test.for([
+	// registry specs (versions, ranges, dist-tags) are not suspicious
+	{ input: 'latest', suspicious: false },
+	{ input: 'next', suspicious: false },
+	{ input: '5.0.5', suspicious: false },
+	{ input: '^5.0.0', suspicious: false },
+	{ input: '~1.2.3', suspicious: false },
+	// protocol/path-shaped specs are flagged: `github:`, tarball urls,
+	// `file:`, `workspace:`...
+	{ input: 'github:user/repo', suspicious: true },
+	{ input: 'git+https://evil.example/repo.git', suspicious: true },
+	{ input: 'https://evil.example/x.tgz', suspicious: true },
+	{ input: 'file:../pwn', suspicious: true },
+	{ input: 'workspace:*', suspicious: true }
+])('external dependency spec $input', (data) => {
+	expect(isSuspiciousSpec(data.input)).toBe(data.suspicious);
 });
 
 test.for([
