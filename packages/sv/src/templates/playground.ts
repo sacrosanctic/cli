@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
+import * as p from '@clack/prompts';
 import {
+	color,
 	type AstTypes,
 	isVersionUnsupportedBelow,
 	js,
@@ -11,7 +14,7 @@ import {
 	downloadJson,
 	Walker
 } from '@sveltejs/sv-utils';
-import { sort_record, filePaths } from '../core/common.ts';
+import { assertPrompt, sort_record, filePaths } from '../core/common.ts';
 import { parseImportPath } from '../core/npm-registry.ts';
 import { dist_dir } from './utils.ts';
 
@@ -265,4 +268,26 @@ export function setupPlaygroundProject(
 		}
 		fs.writeFileSync(pkgPath, pkgJson.generateCode(), 'utf-8');
 	}
+}
+
+export async function confirmExternalDependencies(dependencies: string[]): Promise<boolean> {
+	if (dependencies.length === 0) return false;
+
+	const dependencyList = dependencies.map(color.warning).join(', ');
+	p.log.warn(
+		`The following external dependencies were found in the playground:\n\n${dependencyList}`
+	);
+
+	const message = 'Do you want to install these external dependencies?';
+	assertPrompt(message, 'Rerun interactively to choose whether to install them.');
+	const installDeps = await p.confirm({
+		message,
+		initialValue: false
+	});
+	if (p.isCancel(installDeps)) {
+		p.cancel('Operation cancelled.');
+		process.exit(0);
+	}
+
+	return installDeps;
 }

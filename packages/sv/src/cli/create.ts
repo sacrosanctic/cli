@@ -30,6 +30,7 @@ import {
 import { createWorkspace, type Workspace } from '../core/workspace.ts';
 import { create as createKit, getTemplates } from '../templates/index.ts';
 import {
+	confirmExternalDependencies,
 	detectPlaygroundDependencies,
 	downloadPlaygroundData,
 	parsePlaygroundUrl,
@@ -464,28 +465,6 @@ async function createProjectFromPlayground(url: string, cwd: string): Promise<vo
 	const installDependencies = await confirmExternalDependencies(Array.from(dependencies.keys()));
 
 	setupPlaygroundProject(url, playground, cwd, installDependencies);
-}
-
-async function confirmExternalDependencies(dependencies: string[]): Promise<boolean> {
-	if (dependencies.length === 0) return false;
-
-	const dependencyList = dependencies.map(color.warning).join(', ');
-	p.log.warn(
-		`The following external dependencies were found in the playground:\n\n${dependencyList}`
-	);
-
-	const message = 'Do you want to install these external dependencies?';
-	common.assertPrompt(message, 'Rerun interactively to choose whether to install them.');
-	const installDeps = await p.confirm({
-		message,
-		initialValue: false
-	});
-	if (p.isCancel(installDeps)) {
-		p.cancel('Operation cancelled.');
-		process.exit(0);
-	}
-
-	return installDeps;
 }
 
 interface CreateVirtualWorkspaceOptions {
